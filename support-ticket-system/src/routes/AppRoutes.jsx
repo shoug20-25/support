@@ -1,42 +1,83 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import Subscriptions from '../pages/Subscriptions';
-import CreateTicket from '../pages/CreateTicket';
+
 import Login from '../pages/Login';
 import Dashboard from '../pages/Dashboard';
-import DashboardLayout from '../layout/DashboardLayout';
-import Profile from '../pages/Profile';
+import CreateTicket from '../pages/CreateTicket';
 import PreviousTickets from '../pages/PreviousTickets';
 import TicketDetails from '../pages/TicketDetails';
+import Profile from '../pages/Profile';
+import Subscriptions from '../pages/Subscriptions';
+
+import DashboardLayout from '../layout/DashboardLayout';
 import ScrollToTop from '../components/ScrollToTop';
+import ProtectedRoute from '../components/ProtectedRoute';
+
+import EmployeeDashboard from '../employee/EmployeeDashboard';
+import EmployeeLayout from '../employee/EmployeeLayout';
+import EmployeeAssignedTickets from '../employee/EmployeeAssignedTickets';
+import EmployeeTicketDetails from '../employee/EmployeeTicketDetails';
+
+import AdminDashboard from '../admin/AdminDashboard';
+
 function AppRoutes() {
   return (
     <BrowserRouter>
-  <ScrollToTop />
-
-  <Routes>
-    {/* باقي المسارات كما هي */}
-  </Routes>
+      <ScrollToTop />
 
       <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
-
         <Route path="/login" element={<Login />} />
 
-        {/* جميع صفحات النظام داخل Layout واحد */}
-        <Route element={<DashboardLayout />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-
-          <Route path="/tickets/create" element={<CreateTicket />} />
-
-          <Route path="/tickets" element={<PreviousTickets />} />
-
-          <Route path="/tickets/:id" element={<TicketDetails />} />
-
-          <Route path="/profile" element={<Profile />} />
-
-          <Route path="/subscriptions" element={<Subscriptions />} />
-
+        {/* واجهة العميل */}
+        <Route element={<ProtectedRoute allowedRoles={['customer']} />}>
+          <Route element={<DashboardLayout />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/tickets/create" element={<CreateTicket />} />
+            <Route path="/tickets" element={<PreviousTickets />} />
+            <Route path="/tickets/:id" element={<TicketDetails />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/subscriptions" element={<Subscriptions />} />
+          </Route>
         </Route>
+
+        {/* واجهة الموظف */}
+        <Route element={<ProtectedRoute allowedRoles={['employee']} />}>
+          <Route element={<EmployeeLayout />}>
+            <Route
+              path="/employee/dashboard"
+              element={<EmployeeDashboard />}
+            />
+
+            <Route
+              path="/employee/tickets"
+              element={<EmployeeAssignedTickets />}
+            />
+
+            <Route
+              path="/employee/tickets/:id"
+              element={<EmployeeTicketDetails />}
+            />
+
+            <Route
+              path="/employee/all-tickets"
+              element={<h2>صفحة جميع التذاكر قيد التطوير</h2>}
+            />
+
+            <Route
+              path="/employee/performance"
+              element={<h2>صفحة الأداء والتقييمات قيد التطوير</h2>}
+            />
+          </Route>
+        </Route>
+
+        {/* واجهة المدير */}
+        <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+          <Route
+            path="/admin/dashboard"
+            element={<AdminDashboard />}
+          />
+        </Route>
+
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>

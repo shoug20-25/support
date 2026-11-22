@@ -8,7 +8,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import styles from './Login.module.css';
 import supportLogo from '../assets/support-logo.png';
 
-// شروط التحقق من البيانات
 const loginSchema = z.object({
   username: z
     .string()
@@ -36,8 +35,8 @@ const loginSchema = z.object({
 
 function Login() {
   const navigate = useNavigate();
-
   const [showPassword, setShowPassword] = useState(false);
+  const [loginError, setLoginError] = useState('');
 
   const {
     register,
@@ -51,13 +50,46 @@ function Login() {
     },
   });
 
-  // تسجيل الدخول
   const onSubmit = (data) => {
     const username = data.username.trim();
+    const password = data.password;
+
+    let role = 'customer';
+
+    if (username === 'employee01') {
+      if (password !== '123456') {
+        setLoginError('كلمة المرور غير صحيحة');
+        return;
+      }
+
+      role = 'employee';
+    } else if (username === 'admin01') {
+      if (password !== '123456') {
+        setLoginError('كلمة المرور غير صحيحة');
+        return;
+      }
+
+      role = 'admin';
+    }
+
+    setLoginError('');
 
     localStorage.setItem('username', username);
+localStorage.setItem('role', role);
 
-    navigate('/dashboard');
+if (role === 'employee') {
+  localStorage.setItem('employeeId', 'EMP001');
+} else {
+  localStorage.removeItem('employeeId');
+}
+
+    if (role === 'employee') {
+      navigate('/employee/dashboard');
+    } else if (role === 'admin') {
+      navigate('/admin/dashboard');
+    } else {
+      navigate('/dashboard');
+    }
   };
 
   return (
@@ -72,7 +104,6 @@ function Login() {
           className={styles.loginForm}
           noValidate
         >
-          {/* اسم المستخدم */}
           <div className={styles.formGroup}>
             <label htmlFor="username" className={styles.label}>
               <FaUser />
@@ -94,7 +125,6 @@ function Login() {
             )}
           </div>
 
-          {/* كلمة المرور */}
           <div className={styles.formGroup}>
             <label htmlFor="password" className={styles.label}>
               <FaLock />
@@ -129,7 +159,12 @@ function Login() {
             )}
           </div>
 
-          {/* تسجيل الدخول */}
+          {loginError && (
+            <p className={styles.errorMessage} role="alert">
+              {loginError}
+            </p>
+          )}
+
           <button type="submit" className={styles.submitButton}>
             <span>تسجيل الدخول</span>
             <span className={styles.arrow}>←</span>

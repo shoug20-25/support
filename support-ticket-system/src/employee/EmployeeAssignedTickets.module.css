@@ -1,0 +1,162 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 25px;
+  color: #123d59;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: 25px;
+}
+
+.header p {
+  margin: 9px 0 0;
+  color: #8295a2;
+  font-size: 14px;
+}
+
+.count {
+  padding: 9px 16px;
+  border-radius: 20px;
+  background: #e5f2fc;
+  color: #1689d8;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.card {
+  padding: 25px;
+  background: #fff;
+  border: 1px solid #dce6ec;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(21, 62, 87, 0.04);
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 380px;
+  max-width: 100%;
+  padding: 12px 15px;
+  border: 1px solid #dce6ec;
+  border-radius: 8px;
+  color: #8295a2;
+}
+
+.searchBox input {
+  width: 100%;
+  border: none;
+  outline: none;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.filters select {
+  min-width: 170px;
+  padding: 12px;
+  border: 1px solid #dce6ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #536b79;
+  font-family: inherit;
+  outline: none;
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tableWrapper table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tableWrapper th {
+  padding: 15px 12px;
+  background: #f5f9fc;
+  color: #8295a2;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tableWrapper td {
+  padding: 17px 12px;
+  border-bottom: 1px solid #edf1f4;
+  color: #536b79;
+  font-size: 13px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 55px 15px;
+  text-align: center;
+  color: #a1b1bb;
+}
+
+.empty svg {
+  font-size: 38px;
+  margin-bottom: 15px;
+}
+
+.empty h3 {
+  margin: 0 0 8px;
+  color: #536b79;
+  font-size: 16px;
+}
+
+.empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+@media (max-width: 650px) {
+  .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .searchBox,
+  .filters select {
+    width: 100%;
+  }
+
+  .card {
+    padding: 15px;
+  }
+}
+.detailsButton {
+  display: inline-block;
+  padding: 8px 16px;
+  background-color: #105B88;
+  color: white;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 13px;
+  transition: 0.2s ease;
+  white-space: nowrap;
+}
+
+.detailsButton:hover {
+  background-color: #1689D8;
+}

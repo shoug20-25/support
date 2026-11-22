@@ -11,14 +11,15 @@ import styles from './CreateTicket.module.css';
 const ticketSchema = z.object({
   system: z.string().min(1, 'يرجى اختيار النظام'),
   department: z.string().min(1, 'يرجى اختيار القسم المختص'),
+  requestType: z.string().min(1, 'يرجى اختيار نوع الطلب'),
   title: z
     .string()
     .trim()
-    .min(3, 'عنوان المشكلة يجب أن يكون 3 أحرف على الأقل'),
+    .min(3, 'عنوان الطلب يجب أن يكون 3 أحرف على الأقل'),
   content: z
     .string()
     .trim()
-    .min(10, 'محتوى المشكلة يجب أن يكون 10 أحرف على الأقل'),
+    .min(10, 'محتوى الطلب يجب أن يكون 10 أحرف على الأقل'),
 });
 
 const systemLabels = {
@@ -31,6 +32,24 @@ const departmentLabels = {
   technical: 'الدعم الفني',
   accounts: 'الحسابات',
   management: 'الإدارة',
+};
+
+const requestTypeLabels = {
+  complaint: 'شكوى',
+  inquiry: 'استفسار',
+  suggestion: 'اقتراح',
+};
+
+const priorityMapping = {
+  complaint: 'high',
+  inquiry: 'medium',
+  suggestion: 'low',
+};
+
+const priorityLabels = {
+  high: 'عالية',
+  medium: 'متوسطة',
+  low: 'منخفضة',
 };
 
 function CreateTicket() {
@@ -46,6 +65,7 @@ function CreateTicket() {
     defaultValues: {
       system: '',
       department: '',
+      requestType: '',
       title: '',
       content: '',
     },
@@ -97,7 +117,7 @@ function CreateTicket() {
     );
   };
 
-  // حفظ التذكرة في المتصفح
+  // حفظ التذكرة وإسنادها تلقائيًا
   const onSubmit = (data) => {
     if (!captchaVerified) {
       setError('يرجى إدخال رمز التحقق بشكل صحيح');
@@ -108,28 +128,44 @@ function CreateTicket() {
       const existingTickets = JSON.parse(
         localStorage.getItem('tickets') || '[]'
       );
-let ticketId;
 
-do {
-  ticketId = Math.floor(100000 + Math.random() * 900000);
-} while (existingTickets.some((ticket) => ticket.id === ticketId));
+      let ticketId;
 
-const newTicket = {
-  id: ticketId,
-  title: data.title,
-  content: data.content,
-  system: systemLabels[data.system],
-  department: departmentLabels[data.department],
-  date: new Date().toLocaleDateString('en-CA'),
-  createdAt: new Date().toISOString(),
-  status: 'new',
+      do {
+        ticketId = Math.floor(100000 + Math.random() * 900000);
+      } while (existingTickets.some((ticket) => ticket.id === ticketId));
 
-  attachments: attachments.map((file) => ({
-    name: file.name,
-    size: file.size,
-    type: file.type,
-  })),
-};
+      // تحديد الأولوية حسب نوع الطلب
+      const priority = priorityMapping[data.requestType];
+
+      const newTicket = {
+        id: ticketId,
+        title: data.title,
+        content: data.content,
+
+        system: systemLabels[data.system],
+        department: departmentLabels[data.department],
+
+        requestType: data.requestType,
+        requestTypeLabel: requestTypeLabels[data.requestType],
+
+        priority,
+        priorityLabel: priorityLabels[priority],
+
+        date: new Date().toLocaleDateString('en-CA'),
+        createdAt: new Date().toISOString(),
+        status: 'new',
+
+        attachments: attachments.map((file) => ({
+          name: file.name,
+          size: file.size,
+          type: file.type,
+        })),
+
+        // إسناد جميع التذاكر للموظف المبدئي
+        assignedEmployeeId: 'EMP001',
+        assignedEmployeeName: 'موظف الدعم الفني',
+      };
 
       const updatedTickets = [newTicket, ...existingTickets];
 
@@ -162,7 +198,7 @@ const newTicket = {
 
       <div className={styles.pageHeader}>
         <h1>إنشاء تذكرة</h1>
-        <p>تُحدد أولوية التذكرة تلقائيًا من قبل النظام</p>
+        <p>يتم تحديد أولوية التذكرة وإسنادها تلقائيًا من قبل النظام</p>
       </div>
 
       <form
@@ -170,6 +206,7 @@ const newTicket = {
         onSubmit={handleFormSubmit(onSubmit)}
         noValidate
       >
+
         <div className={styles.selectRow}>
 
           <div className={styles.formGroup}>
@@ -209,7 +246,24 @@ const newTicket = {
         </div>
 
         <div className={styles.formGroup}>
-          <label htmlFor="title">عنوان المشكلة</label>
+          <label htmlFor="requestType">نوع الطلب</label>
+
+          <select id="requestType" {...register('requestType')}>
+            <option value="">اختر نوع الطلب</option>
+            <option value="complaint">شكوى</option>
+            <option value="inquiry">استفسار</option>
+            <option value="suggestion">اقتراح</option>
+          </select>
+
+          {errors.requestType && (
+            <p className={styles.errorMessage}>
+              {errors.requestType.message}
+            </p>
+          )}
+        </div>
+
+        <div className={styles.formGroup}>
+          <label htmlFor="title">عنوان الطلب</label>
 
           <input
             id="title"
@@ -226,11 +280,11 @@ const newTicket = {
         </div>
 
         <div className={styles.formGroup}>
-          <label htmlFor="content">محتوى المشكلة</label>
+          <label htmlFor="content">تفاصيل الطلب</label>
 
           <textarea
             id="content"
-            placeholder="اكتب محتوى المشكلة بشكل مختصر"
+            placeholder="اكتب تفاصيل الطلب بشكل مختصر"
             rows={4}
             {...register('content')}
           />

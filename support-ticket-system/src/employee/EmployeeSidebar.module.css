@@ -1,0 +1,218 @@
+.sidebar {
+  width: 260px;
+  min-height: 100vh;
+  background: #105b88;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  padding: 25px 16px;
+  flex-shrink: 0;
+}
+
+.logo {
+  padding: 0 12px 28px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.logo h2 {
+  margin: 0;
+  font-size: 25px;
+}
+
+.logo span {
+  display: block;
+  margin-top: 6px;
+  color: #c8dfed;
+  font-size: 13px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #1689d8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.profile h4 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.profile span {
+  display: block;
+  margin-top: 5px;
+  color: #c8dfed;
+  font-size: 12px;
+}
+
+.navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 25px;
+}
+
+.menuTitle {
+  padding: 0 12px;
+  color: #c8dfed;
+  font-size: 12px;
+}
+
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 14px;
+  border-radius: 8px;
+  color: #e4f1f8;
+  text-decoration: none;
+  font-size: 14px;
+  transition: 0.2s;
+}
+
+.menuItem svg {
+  font-size: 17px;
+}
+
+.menuItem:hover,
+.active {
+  background: #ffffff;
+  color: #105b88;
+}
+
+.logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  background: #dc3545;
+  color: white;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.logout:hover {
+  background: #bd2130;
+}
+
+/* نافذة تأكيد تسجيل الخروج */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.modal {
+  width: 100%;
+  max-width: 400px;
+  padding: 30px;
+  border-radius: 14px;
+  background: #ffffff;
+  text-align: center;
+  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.15);
+  animation: modalAppear 0.2s ease;
+}
+
+.modalIcon {
+  width: 55px;
+  height: 55px;
+  margin: 0 auto 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #fdebed;
+  color: #dc3545;
+  font-size: 22px;
+}
+
+.modal h3 {
+  margin: 0 0 10px;
+  color: #123d59;
+  font-size: 20px;
+}
+
+.modal p {
+  margin: 0;
+  color: #8295a2;
+  font-size: 14px;
+}
+
+.modalActions {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+}
+
+.cancelButton,
+.confirmButton {
+  flex: 1;
+  padding: 12px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancelButton {
+  border: 1px solid #dce6ec;
+  background: white;
+  color: #536b79;
+}
+
+.confirmButton {
+  border: none;
+  background: #dc3545;
+  color: white;
+}
+
+.confirmButton:hover {
+  background: #bd2130;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+    min-height: auto;
+  }
+
+  .logout {
+    margin-top: 20px;
+  }
+}
