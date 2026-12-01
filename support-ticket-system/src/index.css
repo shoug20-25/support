@@ -4,14 +4,21 @@
   font-family: Arial, sans-serif;
   direction: rtl;
 
-  --primary-color: #12618a;
-  --secondary-color: #8fc9e5;
-  --background-color: #dce5e9;
-  --surface-color: #ffffff;
-  --text-color: #173c52;
-  --muted-color: #aebdc5;
-  --success-color: #4caf83;
-  --danger-color: #ef6475;
+  /* الهوية البصرية - الكحلي وتدرجاته */
+  --primary-color: #142C55;
+  --secondary-color: #244879;
+  --accent-color: #6F89A9;
+  --background-color: #F1F4F8;
+
+  /* الألوان المساندة */
+  --surface-color: #FFFFFF;
+  --text-color: #142C55;
+  --muted-color: #6F89A9;
+  --border-color: #D5DEE9;
+
+  /* حالات النظام */
+  --success-color: #4CAF83;
+  --danger-color: #EF6475;
 }
 
 * {

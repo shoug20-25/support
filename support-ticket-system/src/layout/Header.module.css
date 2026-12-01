@@ -6,19 +6,19 @@
   align-items: center;
   justify-content: space-between;
   background-color: #ffffff;
-  border-bottom: 1px solid #e5e9ed;
+  border-bottom: 1px solid #D5DEE9;
 }
 
 .welcome h2 {
   margin: 0 0 6px;
-  color: #153e57;
+  color: #142C55;
   font-size: 20px;
   font-weight: 700;
 }
 
 .welcome p {
   margin: 0;
-  color: #8799a5;
+  color: #6F89A9;
   font-size: 14px;
 }
 
@@ -43,15 +43,15 @@
   height: 42px;
   border: none;
   border-radius: 50%;
-  background-color: #f1f5f7;
-  color: #12618a;
+  background-color: #F1F4F8;
+  color: #244879;
   font-size: 19px;
   cursor: pointer;
   transition: background-color 0.2s;
 }
 
 .notificationButton:hover {
-  background-color: #e5eff4;
+  background-color: #DCE4EF;
 }
 
 .notificationBadge {
@@ -64,7 +64,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #e74c3c;
+  background-color: #244879;
   color: white;
   font-size: 10px;
   font-weight: 700;
@@ -79,9 +79,9 @@
   left: 0;
   width: 330px;
   background-color: white;
-  border: 1px solid #e5e9ed;
+  border: 1px solid #D5DEE9;
   border-radius: 12px;
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 8px 25px rgba(20, 44, 85, 0.12);
   z-index: 1000;
   overflow: hidden;
 }
@@ -91,17 +91,17 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #e5e9ed;
+  border-bottom: 1px solid #D5DEE9;
 }
 
 .notificationHeader h3 {
   margin: 0;
-  color: #153e57;
+  color: #142C55;
   font-size: 16px;
 }
 
 .notificationHeader span {
-  color: #8799a5;
+  color: #6F89A9;
   font-size: 12px;
 }
 
@@ -114,7 +114,7 @@
   display: flex;
   gap: 10px;
   padding: 15px;
-  border-bottom: 1px solid #f0f2f4;
+  border-bottom: 1px solid #F1F4F8;
   transition: background-color 0.2s;
 }
 
@@ -125,20 +125,20 @@
 /* الإشعار غير المقروء */
 
 .unreadNotification {
-  background-color: #f8fbfd;
+  background-color: #F1F4F8;
 }
 
 .unreadNotification h4 {
-  color: #153e57;
+  color: #142C55;
   font-weight: 700;
 }
 
 .unreadNotification p {
-  color: #526b79;
+  color: #244879;
 }
 
 .unreadNotification .notificationDot {
-  background-color: #12618a;
+  background-color: #244879;
 }
 
 /* الإشعار المقروء */
@@ -148,16 +148,16 @@
 }
 
 .readNotification h4 {
-  color: #8799a5;
+  color: #6F89A9;
   font-weight: 400;
 }
 
 .readNotification p {
-  color: #a0aeb7;
+  color: #8799AC;
 }
 
 .readNotification .notificationDot {
-  background-color: #dce3e7;
+  background-color: #D5DEE9;
 }
 
 /* محتوى الإشعار */
@@ -186,7 +186,7 @@
 
 .notificationItem small {
   display: block;
-  color: #a0aeb7;
+  color: #6F89A9;
   font-size: 11px;
 }
 
@@ -197,53 +197,49 @@
   padding: 5px 9px;
   border: none;
   border-radius: 5px;
-  background-color: #eaf3f8;
-  color: #12618a;
+  background-color: #F1F4F8;
+  color: #244879;
   font-size: 11px;
   cursor: pointer;
   transition: 0.2s;
 }
 
 .markReadButton:hover {
-  background-color: #d8eaf3;
+  background-color: #DCE4EF;
 }
 
 .readLabel {
   display: inline-block;
   margin-top: 8px;
-  color: #a0aeb7;
+  color: #6F89A9;
   font-size: 11px;
 }
 
 .emptyNotifications {
   padding: 25px 15px;
   text-align: center;
-  color: #8799a5;
+  color: #6F89A9;
   font-size: 13px;
 }
 
 /* معلومات المستخدم */
 
- .userInfo {
+.userInfo {
   display: flex;
   align-items: center;
   gap: 10px;
-  color: #153e57;
+  color: #142C55;
   font-size: 15px;
   font-weight: 600;
-} 
-
-.userInfo {
   background: transparent;
   border: none;
   cursor: pointer;
   font: inherit;
-  color: inherit;
 }
-
 
 .userInfo svg {
   font-size: 30px;
+  color: #244879;
 }
 
 /* الشاشات الصغيرة */

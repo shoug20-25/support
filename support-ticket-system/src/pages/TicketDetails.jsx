@@ -59,27 +59,30 @@ function TicketDetails() {
   }, [id]);
 
   const handleRatingSubmit = () => {
-    if (rating === 0 || !ticket) return;
+  if (rating === 0 || !ticket || ticket.ratingSubmitted) return;
 
-    const updatedTicket = {
-      ...ticket,
-      rating,
-      ratingSubmitted: true,
-    };
-
-    const savedTickets = JSON.parse(
-      localStorage.getItem('tickets') || '[]'
-    );
-
-    const updatedTickets = savedTickets.map((item) =>
-      String(item.id) === String(id) ? updatedTicket : item
-    );
-
-    localStorage.setItem('tickets', JSON.stringify(updatedTickets));
-
-    setTicket(updatedTicket);
-    setRatingSubmitted(true);
+  const updatedTicket = {
+    ...ticket,
+    rating,
+    ratingSubmitted: true,
+    ratedAt: new Date().toISOString(),
+    status: 'closed',
+    updatedAt: new Date().toISOString(),
   };
+
+  const savedTickets = JSON.parse(
+    localStorage.getItem('tickets') || '[]'
+  );
+
+  const updatedTickets = savedTickets.map((item) =>
+    String(item.id) === String(id) ? updatedTicket : item
+  );
+
+  localStorage.setItem('tickets', JSON.stringify(updatedTickets));
+
+  setTicket(updatedTicket);
+  setRatingSubmitted(true);
+};
 
   const formatDate = (date) => {
     if (!date) return '';
@@ -268,46 +271,64 @@ function TicketDetails() {
       </section>
 
       {/* تقييم الخدمة */}
-      {isResolved && (
-        <section className={styles.ratingCard}>
-          <h3>قيّم الخدمة</h3>
+{(ticket.status === 'resolved' ||
+  ticket.status === 'completed' ||
+  ticket.ratingSubmitted) && (
+  <section className={styles.ratingCard}>
+    <h3>تقييم الخدمة</h3>
 
-          {ticket.ratingSubmitted ? (
-            <p>تم إرسال تقييمك بنجاح.</p>
-          ) : (
-            <>
-              <div className={styles.stars}>
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    className={`${styles.starButton} ${
-                      star <= (hoverRating || rating)
-                        ? styles.starActive
-                        : ''
-                    }`}
-                    onClick={() => setRating(star)}
-                    onMouseEnter={() => setHoverRating(star)}
-                    onMouseLeave={() => setHoverRating(0)}
-                    aria-label={`تقييم ${star} من 5`}
-                  >
-                    <FaStar />
-                  </button>
-                ))}
-              </div>
+    {ticket.ratingSubmitted ? (
+      <>
+        <div className={styles.stars}>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <span
+              key={star}
+              className={`${styles.starButton} ${
+                star <= ticket.rating ? styles.starActive : ''
+              }`}
+            >
+              <FaStar />
+            </span>
+          ))}
+        </div>
 
-              <button
-                type="button"
-                className={styles.submitRating}
-                onClick={handleRatingSubmit}
-                disabled={rating === 0}
-              >
-                إرسال التقييم
-              </button>
-            </>
-          )}
-        </section>
-      )}
+        <p>تم إرسال تقييمك بنجاح.</p>
+        <p>حالة التذكرة: مغلقة</p>
+      </>
+    ) : (
+      <>
+        <div className={styles.stars}>
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button
+              key={star}
+              type="button"
+              className={`${styles.starButton} ${
+                star <= (hoverRating || rating)
+                  ? styles.starActive
+                  : ''
+              }`}
+              onClick={() => setRating(star)}
+              onMouseEnter={() => setHoverRating(star)}
+              onMouseLeave={() => setHoverRating(0)}
+              aria-label={`تقييم ${star} من 5`}
+            >
+              <FaStar />
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className={styles.submitRating}
+          onClick={handleRatingSubmit}
+          disabled={rating === 0}
+        >
+          إرسال التقييم
+        </button>
+      </>
+    )}
+  </section>
+)}
 
     </div>
   );

@@ -1,6 +1,10 @@
 import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaCloudUploadAlt, FaTimes } from 'react-icons/fa';
+import {
+  FaCloudUploadAlt,
+  FaTimes,
+  FaInfoCircle,
+} from 'react-icons/fa';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -59,9 +63,11 @@ function CreateTicket() {
     register,
     handleSubmit: handleFormSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isValid },
   } = useForm({
     resolver: zodResolver(ticketSchema),
+    mode: 'onChange',
+    reValidateMode: 'onChange',
     defaultValues: {
       system: '',
       department: '',
@@ -76,6 +82,9 @@ function CreateTicket() {
   const [captchaResetKey, setCaptchaResetKey] = useState(0);
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [showNotice, setShowNotice] = useState(true);
+
+  const canSubmit = isValid && captchaVerified;
 
   useEffect(() => {
     if (!successMessage) return;
@@ -117,10 +126,9 @@ function CreateTicket() {
     );
   };
 
-  // حفظ التذكرة وإسنادها تلقائيًا
   const onSubmit = (data) => {
     if (!captchaVerified) {
-      setError('يرجى إدخال رمز التحقق بشكل صحيح');
+      setError('يرجى إكمال رمز التحقق أولاً');
       return;
     }
 
@@ -135,13 +143,12 @@ function CreateTicket() {
         ticketId = Math.floor(100000 + Math.random() * 900000);
       } while (existingTickets.some((ticket) => ticket.id === ticketId));
 
-      // تحديد الأولوية حسب نوع الطلب
       const priority = priorityMapping[data.requestType];
 
       const newTicket = {
         id: ticketId,
-        title: data.title,
-        content: data.content,
+        title: data.title.trim(),
+        content: data.content.trim(),
 
         system: systemLabels[data.system],
         department: departmentLabels[data.department],
@@ -162,9 +169,10 @@ function CreateTicket() {
           type: file.type,
         })),
 
-        // إسناد جميع التذاكر للموظف المبدئي
         assignedEmployeeId: 'EMP001',
         assignedEmployeeName: 'موظف الدعم الفني',
+
+        createdBy: localStorage.getItem('username') || 'customer',
       };
 
       const updatedTickets = [newTicket, ...existingTickets];
@@ -198,15 +206,32 @@ function CreateTicket() {
 
       <div className={styles.pageHeader}>
         <h1>إنشاء تذكرة</h1>
-        <p>يتم تحديد أولوية التذكرة وإسنادها تلقائيًا من قبل النظام</p>
       </div>
+
+      {showNotice && (
+        <div className={styles.noticeBanner} role="note">
+          <FaInfoCircle className={styles.noticeIcon} />
+
+          <p>
+            يتم تحديد أولوية التذكرة وإسنادها تلقائيًا من قبل النظام
+          </p>
+
+          <button
+            type="button"
+            className={styles.closeNotice}
+            onClick={() => setShowNotice(false)}
+            aria-label="إغلاق التنبيه"
+          >
+            <FaTimes />
+          </button>
+        </div>
+      )}
 
       <form
         className={styles.ticketForm}
         onSubmit={handleFormSubmit(onSubmit)}
         noValidate
       >
-
         <div className={styles.selectRow}>
 
           <div className={styles.formGroup}>
@@ -301,7 +326,8 @@ function CreateTicket() {
 
           <label htmlFor="attachments" className={styles.uploadArea}>
             <FaCloudUploadAlt />
-            <span>اسحب الصور هنا أو اضغط للرفع</span>
+            <span>اسحب الملفات هنا أو اضغط للرفع</span>
+            <small>الصور وملفات PDF وWord</small>
 
             <input
               id="attachments"
@@ -356,9 +382,12 @@ function CreateTicket() {
 
           <button
             type="submit"
-            className={styles.submitButton}
+            className={`${styles.submitButton} ${
+              canSubmit ? styles.submitButtonActive : ''
+            }`}
+            disabled={!canSubmit}
           >
-            إرسال
+            إرسال التذكرة
           </button>
         </div>
 

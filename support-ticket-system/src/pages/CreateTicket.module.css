@@ -1,239 +1,283 @@
 .createTicket {
-width: 100%;
-display: flex;
-flex-direction: column;
-gap: 22px;
-color: #153e57;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: #142C55;
 }
 
 .pageHeader h1 {
-margin: 0;
-font-size: 26px;
-font-weight: 700;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: #142C55;
 }
 
-.pageHeader p {
-margin: 8px 0 0;
-color: #921d1d;
-font-size: 20px;
-text-align: LEFT;
+/* شريط التنبيه الأصفر */
+
+.noticeBanner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  border: 1px solid #f0d88a;
+  border-radius: 9px;
+  background-color: #fff8df;
+  color: #795b16;
 }
+
+.noticeIcon {
+  flex-shrink: 0;
+  font-size: 19px;
+}
+
+.noticeBanner p {
+  flex: 1;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.closeNotice {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #795b16;
+  font-size: 15px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.closeNotice:hover {
+  background: rgba(121, 91, 22, 0.1);
+}
+
+/* النموذج */
 
 .ticketForm {
-display: flex;
-flex-direction: column;
-gap: 22px;
-padding: 30px;
-background-color: #ffffff;
-border: 1px solid #dce6ec;
-border-radius: 14px;
-box-shadow: 0 2px 8px rgba(21, 62, 87, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px;
+  background-color: #FFFFFF;
+  border: 1px solid #D5DEE9;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(20, 44, 85, 0.04);
 }
 
 .selectRow {
-display: grid;
-grid-template-columns: repeat(2, minmax(0, 1fr));
-gap: 20px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
 }
 
 .formGroup {
-display: flex;
-flex-direction: column;
-gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
 }
 
 .formGroup label {
-color: #153e57;
-font-size: 15px;
-font-weight: 600;
+  color: #142C55;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .formGroup input,
 .formGroup select,
 .formGroup textarea {
-width: 100%;
-padding: 13px 15px;
-border: 1px solid #d7e2e9;
-border-radius: 8px;
-background-color: #f8fafc;
-color: #153e57;
-font-family: inherit;
-font-size: 14px;
-outline: none;
-transition: border-color 0.2s, box-shadow 0.2s;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 13px 15px;
+  border: 1px solid #D5DEE9;
+  border-radius: 8px;
+  background-color: #F1F4F8;
+  color: #142C55;
+  font-family: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
 
 .formGroup input:focus,
 .formGroup select:focus,
 .formGroup textarea:focus {
-border-color: #168bd0;
-box-shadow: 0 0 0 3px rgba(22, 139, 208, 0.1);
+  border-color: #244879;
+  box-shadow: 0 0 0 3px rgba(36, 72, 121, 0.1);
+  background-color: #FFFFFF;
 }
 
 .formGroup textarea {
-resize: vertical;
-min-height: 130px;
+  resize: vertical;
+  min-height: 130px;
 }
 
 .formGroup input::placeholder,
 .formGroup textarea::placeholder {
-color: #9aabb6;
+  color: #6F89A9;
 }
 
+/* المرفقات */
+
 .uploadArea {
-min-height: 130px;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-gap: 12px;
-border: 2px dashed #b8d2e1;
-border-radius: 10px;
-background-color: #f8fbfd;
-color: #6c99b2;
-cursor: pointer;
-transition: background-color 0.2s, border-color 0.2s;
+  min-height: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 2px dashed #6F89A9;
+  border-radius: 10px;
+  background-color: #F1F4F8;
+  color: #244879;
+  cursor: pointer;
+  transition: 0.2s;
 }
 
 .uploadArea:hover {
-background-color: #edf7fc;
-border-color: #168bd0;
+  background-color: #E9EEF4;
+  border-color: #244879;
 }
 
 .uploadArea svg {
-font-size: 32px;
+  font-size: 32px;
+}
+
+.uploadArea small {
+  color: #6F89A9;
+  font-size: 12px;
 }
 
 .uploadArea input {
-display: none;
+  display: none;
 }
 
 .fileList {
-display: flex;
-flex-direction: column;
-gap: 8px;
-margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .fileItem {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 12px;
-padding: 10px 14px;
-border: 1px solid #dce6ec;
-border-radius: 8px;
-background-color: #ffffff;
-font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid #D5DEE9;
+  border-radius: 8px;
+  background-color: #FFFFFF;
+  font-size: 13px;
+  color: #142C55;
 }
 
 .fileItem span {
-overflow-wrap: anywhere;
+  overflow-wrap: anywhere;
 }
 
 .fileItem button {
-display: flex;
-align-items: center;
-justify-content: center;
-border: none;
-background: transparent;
-color: #d9534f;
-cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: #6F89A9;
+  cursor: pointer;
 }
 
-.captchaContainer {
-display: flex;
-justify-content: flex-start;
-overflow-x: auto;
+.fileItem button:hover {
+  color: #244879;
 }
+
+/* رسائل التحقق */
 
 .errorMessage {
-margin: 0;
-color: #d9534f;
-font-size: 14px;
+  margin: 0;
+  color: #c0392b;
+  font-size: 13px;
 }
 
+/* الأزرار */
+
 .formActions {
-display: flex;
-justify-content: flex-start;
-gap: 12px;
-padding-top: 10px;
-border-top: 1px solid #edf1f4;
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #D5DEE9;
 }
 
 .cancelButton,
 .submitButton {
-min-width: 120px;
-padding: 12px 24px;
-border-radius: 8px;
-font-family: inherit;
-font-size: 15px;
-font-weight: 600;
-cursor: pointer;
-transition: background-color 0.2s;
+  min-width: 125px;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  transition: 0.2s;
 }
 
 .cancelButton {
-border: 1px solid #cbd8e0;
-background-color: #ffffff;
-color: #536b79;
+  border: 1px solid #D5DEE9;
+  background-color: #FFFFFF;
+  color: #244879;
+  cursor: pointer;
 }
 
 .cancelButton:hover {
-background-color: #f1f5f8;
+  background-color: #F1F4F8;
 }
+
+/* قبل اكتمال التحقق */
 
 .submitButton {
-border: none;
-background-color: #12618a;
-color: #ffffff;
+  border: none;
+  background-color: #E5EAF0;
+  color: #6F89A9;
+  cursor: not-allowed;
 }
 
-.submitButton:hover {
-background-color: #0d4e70;
+/* بعد اكتمال التحقق */
+
+.submitButtonActive {
+  background-color: #142C55;
+  color: #FFFFFF;
+  cursor: pointer;
 }
 
-@media (max-width: 768px) {
-.ticketForm {
-padding: 20px;
+.submitButtonActive:hover {
+  background-color: #244879;
 }
 
-.selectRow {
-grid-template-columns: 1fr;
-}
+/* رسالة النجاح */
 
-.formActions {
-flex-direction: column;
-}
-
-.cancelButton,
-.submitButton {
-width: 100%;
-}
-}
 .successToast {
   position: fixed;
   top: 24px;
   left: 24px;
   z-index: 1000;
-
   display: flex;
   align-items: center;
   gap: 12px;
-
   padding: 16px 20px;
-
   border: 1px solid #a7e5c1;
   border-radius: 10px;
-
   background-color: #e8f8ef;
   color: #187a45;
-
   font-size: 15px;
   font-weight: 600;
-
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
-
+  box-shadow: 0 8px 24px rgba(20, 44, 85, 0.12);
   animation: slideIn 0.3s ease;
 }
 
@@ -241,15 +285,12 @@ width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-
   border-radius: 50%;
   background-color: #2ca568;
-  color: white;
-
+  color: #FFFFFF;
   font-size: 18px;
 }
 
@@ -265,7 +306,42 @@ width: 100%;
   }
 }
 
+/* الشاشات المتوسطة والصغيرة */
+
+@media (max-width: 768px) {
+  .ticketForm {
+    padding: 20px;
+  }
+
+  .selectRow {
+    grid-template-columns: 1fr;
+  }
+
+  .formActions {
+    flex-direction: column;
+  }
+
+  .cancelButton,
+  .submitButton {
+    width: 100%;
+  }
+}
+
 @media (max-width: 600px) {
+  .pageHeader h1 {
+    font-size: 22px;
+  }
+
+  .noticeBanner {
+    align-items: flex-start;
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .noticeBanner p {
+    font-size: 12px;
+  }
+
   .successToast {
     top: 12px;
     left: 12px;

@@ -77,6 +77,12 @@ function Login() {
     localStorage.setItem('username', username);
 localStorage.setItem('role', role);
 
+if (role === 'customer') {
+  localStorage.setItem('userNumber', 'CUS001');
+  localStorage.setItem('phone', '0500000000');
+  localStorage.setItem('email', 'customer@example.com');
+  localStorage.setItem('demoPassword', password);
+}
 if (role === 'employee') {
   localStorage.setItem('employeeId', 'EMP001');
 } else {

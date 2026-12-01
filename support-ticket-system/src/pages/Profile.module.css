@@ -1,47 +1,74 @@
 .profile {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
   width: 100%;
-  color: #153e57;
+  color: #142C55;
+}
+
+.pageHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .pageTitle {
   margin: 0;
-  font-size: 26px;
+  font-size: 25px;
   font-weight: 700;
+  color: #142C55;
+}
+
+.pageHeader p {
+  margin: 0;
+  color: #6F89A9;
+  font-size: 14px;
 }
 
 .profileForm {
   display: flex;
   flex-direction: column;
-  gap: 24px;
-
-  padding: 30px;
-
-  background-color: #ffffff;
-  border: 1px solid #dce6ec;
+  gap: 22px;
+  padding: 24px 28px;
+  background: #FFFFFF;
+  border: 1px solid #D5DEE9;
   border-radius: 14px;
-
-  box-shadow: 0 2px 8px rgba(21, 62, 87, 0.04);
+  box-shadow: 0 2px 8px rgba(20, 44, 85, 0.04);
 }
 
-.profileFields {
+.section,
+.passwordSection {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 18px;
+}
+
+.sectionTitle {
+  margin: 0;
+  padding-bottom: 12px;
+  color: #244879;
+  font-size: 17px;
+  font-weight: 700;
+  border-bottom: 1px solid #D5DEE9;
+}
+
+.profileFields,
+.passwordFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
 }
 
 .formGroup {
-  display: grid;
-  grid-template-columns: 220px minmax(0, 1fr);
-  align-items: center;
-  gap: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
 }
 
 .formGroup label {
-  color: #153e57;
-  font-size: 16px;
+  color: #142C55;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -49,40 +76,36 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-
-  padding: 13px 15px;
-
-  border: 1px solid #aebdc5;
-  border-radius: 10px;
-
-  background-color: #f8fafc;
-  color: #153e57;
-
+  padding: 11px 13px;
+  border: 1px solid #D5DEE9;
+  border-radius: 8px;
+  background: #F1F4F8;
+  color: #142C55;
   font-family: inherit;
-  font-size: 15px;
-
+  font-size: 14px;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: 0.2s;
 }
 
 .formGroup input:focus {
-  border-color: #168bd0;
-  box-shadow: 0 0 0 3px rgba(22, 139, 208, 0.1);
+  border-color: #244879;
+  box-shadow: 0 0 0 3px rgba(36, 72, 121, 0.1);
+  background: #FFFFFF;
 }
 
 .formGroup input::placeholder {
-  color: #8a9aa4;
+  color: #6F89A9;
 }
 
-/* قسم كلمات المرور */
+.formGroup input.readOnlyInput {
+  background: #E9EEF4;
+  color: #6F89A9;
+  cursor: not-allowed;
+}
 
 .passwordSection {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-
-  padding-top: 24px;
-  border-top: 1px solid #dce6ec;
+  padding-top: 20px;
+  border-top: 1px solid #D5DEE9;
 }
 
 .passwordInputWrapper {
@@ -91,96 +114,86 @@
 }
 
 .passwordInputWrapper input {
-  padding-left: 48px;
+  padding-left: 45px;
 }
 
 .passwordToggle {
   position: absolute;
-  left: 14px;
+  left: 13px;
   top: 50%;
   transform: translateY(-50%);
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   border: none;
   background: transparent;
-
-  color: #647985;
-  font-size: 18px;
-
+  color: #6F89A9;
+  font-size: 17px;
   cursor: pointer;
 }
 
 .passwordToggle:hover {
-  color: #12618a;
+  color: #244879;
 }
 
-/* رسائل التحقق */
-
-.errorMessage {
-  margin: 0;
-  color: #c0392b;
-  font-size: 14px;
-}
-
+.errorMessage,
 .successMessage {
   margin: 0;
-  color: #27834b;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
 }
 
-/* زر الحفظ */
+.errorMessage {
+  color: #c0392b;
+}
+
+.successMessage {
+  color: #27834b;
+}
 
 .formActions {
   display: flex;
   justify-content: flex-start;
-  padding-top: 8px;
+  padding-top: 5px;
 }
 
 .saveButton {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-
-  min-width: 110px;
-  padding: 12px 22px;
-
+  gap: 9px;
+  min-width: 145px;
+  padding: 11px 20px;
   border: none;
   border-radius: 8px;
-
-  background-color: #dff1e3;
-  color: #398052;
-
+  background: #142C55;
+  color: #FFFFFF;
   font-family: inherit;
-  font-size: 16px;
-  font-weight: 600;
-
+  font-size: 14px;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: 0.2s;
 }
 
 .saveButton:hover {
-  background-color: #c8e7d0;
+  background: #244879;
 }
 
-/* الشاشات الصغيرة */
+.saveButton:disabled {
+  background: #6F89A9;
+  cursor: not-allowed;
+}
+
+/* الشاشات المتوسطة */
 
 @media (max-width: 768px) {
   .profileForm {
     padding: 20px;
   }
 
-  .formGroup {
+  .profileFields,
+  .passwordFields {
     grid-template-columns: 1fr;
-    gap: 10px;
-  }
-
-  .formGroup label {
-    font-size: 14px;
   }
 
   .formActions {
@@ -191,20 +204,15 @@
     width: 100%;
   }
 }
-.formGroup input:user-invalid {
-  border-color: #d9534f;
-  background-color: #fff5f5;
-  box-shadow: 0 0 0 2px rgba(217, 83, 79, 0.1);
-}
 
-/* يظهر الأخضر إذا كان الإدخال صحيحًا */
-.formGroup input:user-valid {
-  border-color: #2ca568;
-  background-color: #f4fff7;
-}
+/* الجوال */
 
-/* لون التركيز عند وجود خطأ */
-.formGroup input:user-invalid:focus {
-  border-color: #d9534f;
-  box-shadow: 0 0 0 3px rgba(217, 83, 79, 0.12);
+@media (max-width: 480px) {
+  .pageTitle {
+    font-size: 21px;
+  }
+
+  .profileForm {
+    padding: 16px;
+  }
 }

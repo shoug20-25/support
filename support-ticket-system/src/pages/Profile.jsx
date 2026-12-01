@@ -4,11 +4,10 @@ import styles from './Profile.module.css';
 
 function Profile() {
   const [formData, setFormData] = useState({
-    userNumber: '',
-    username: '',
-    nationalId: '',
-    phone: '',
-    email: '',
+    userNumber: localStorage.getItem('userNumber') || 'CUS001',
+    username: localStorage.getItem('username') || '',
+    phone: localStorage.getItem('phone') || '0500000000',
+    email: localStorage.getItem('email') || 'customer@example.com',
     currentPassword: '',
     newPassword: '',
     confirmPassword: '',
@@ -26,34 +25,13 @@ function Profile() {
   const handleChange = (event) => {
     const { name, value } = event.target;
 
-    // الهوية: أرقام فقط وبحد أقصى 11 رقمًا
-    if (name === 'nationalId') {
-      const numericValue = value.replace(/\D/g, '').slice(0, 11);
-
-      setFormData((previousData) => ({
-        ...previousData,
-        [name]: numericValue,
-      }));
-
-      return;
-    }
-
-    // الجوال: أرقام فقط وبحد أقصى 10 أرقام
-    if (name === 'phone') {
-      const numericValue = value.replace(/\D/g, '').slice(0, 10);
-
-      setFormData((previousData) => ({
-        ...previousData,
-        [name]: numericValue,
-      }));
-
-      return;
-    }
-
     setFormData((previousData) => ({
       ...previousData,
       [name]: value,
     }));
+
+    setError('');
+    setSuccessMessage('');
   };
 
   const togglePasswordVisibility = (fieldName) => {
@@ -69,41 +47,47 @@ function Profile() {
     setError('');
     setSuccessMessage('');
 
-    if (formData.nationalId.length !== 11) {
-      setError('رقم الهوية يجب أن يتكون من 11 رقمًا');
-      return;
+    const currentPassword = localStorage.getItem('demoPassword') || '';
+
+    // التحقق من كلمة المرور الحالية عند طلب تغييرها
+    if (formData.newPassword || formData.confirmPassword) {
+      if (!formData.currentPassword) {
+        setError('يرجى إدخال كلمة المرور الحالية');
+        return;
+      }
+
+      if (formData.currentPassword !== currentPassword) {
+        setError('كلمة المرور الحالية غير صحيحة');
+        return;
+      }
+
+      if (formData.newPassword.length < 6) {
+        setError('كلمة المرور الجديدة يجب أن تكون 6 أحرف على الأقل');
+        return;
+      }
+
+      if (formData.newPassword !== formData.confirmPassword) {
+        setError('كلمة المرور الجديدة وإعادة كلمة المرور غير متطابقتين');
+        return;
+      }
+
+      localStorage.setItem('demoPassword', formData.newPassword);
     }
 
-    if (
-      formData.phone.length !== 10 ||
-      !formData.phone.startsWith('05')
-    ) {
-      setError('رقم الجوال يجب أن يبدأ بـ 05 ويتكون من 10 أرقام');
-      return;
-    }
+    // حفظ اسم المستخدم
+    localStorage.setItem('username', formData.username);
 
-    if (
-      formData.email &&
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)
-    ) {
-      setError('يرجى إدخال بريد إلكتروني صحيح');
-      return;
-    }
-
-    if (
-      formData.newPassword &&
-      formData.newPassword !== formData.confirmPassword
-    ) {
-      setError('كلمة المرور الجديدة وإعادة كلمة المرور غير متطابقتين');
-      return;
-    }
-
-    console.log('Profile data:', formData);
+    setFormData((previousData) => ({
+      ...previousData,
+      currentPassword: '',
+      newPassword: '',
+      confirmPassword: '',
+    }));
 
     setSuccessMessage('تم حفظ البيانات بنجاح');
   };
 
-  const renderPasswordField = (name) => (
+  const renderPasswordField = (name, placeholder) => (
     <div className={styles.passwordInputWrapper}>
       <input
         id={name}
@@ -111,14 +95,17 @@ function Profile() {
         type={showPasswords[name] ? 'text' : 'password'}
         value={formData[name]}
         onChange={handleChange}
-        placeholder=" "
+        placeholder={placeholder}
+        autoComplete="new-password"
       />
 
       <button
         type="button"
         className={styles.passwordToggle}
         onClick={() => togglePasswordVisibility(name)}
-        aria-label={showPasswords[name] ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+        aria-label={
+          showPasswords[name] ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'
+        }
       >
         {showPasswords[name] ? <FaEye /> : <FaEyeSlash />}
       </button>
@@ -127,106 +114,83 @@ function Profile() {
 
   return (
     <div className={styles.profile} dir="rtl">
-      <h1 className={styles.pageTitle}>البيانات الشخصية</h1>
+      <div className={styles.pageHeader}>
+        <h1 className={styles.pageTitle}>البيانات الشخصية</h1>
+        <p>يمكنك الاطلاع على بيانات حسابك وتحديث اسم المستخدم وكلمة المرور.</p>
+      </div>
 
       <form className={styles.profileForm} onSubmit={handleSubmit}>
-        {/* البيانات الشخصية */}
-        <div className={styles.profileFields}>
-          <div className={styles.formGroup}>
-            <label htmlFor="userNumber">رقم المستخدم</label>
+        <section className={styles.section}>
+          <h2 className={styles.sectionTitle}>المعلومات الشخصية</h2>
 
-            <input
-              id="userNumber"
-              name="userNumber"
-              type="number"
-              value={formData.userNumber}
-              onChange={handleChange}
-              placeholder=" "
-              
-            />
+          <div className={styles.profileFields}>
+            <div className={styles.formGroup}>
+              <label htmlFor="userNumber">رقم المستخدم</label>
+              <input
+                id="userNumber"
+                type="text"
+                value={formData.userNumber}
+                readOnly
+                className={styles.readOnlyInput}
+              />
+            </div>
+
+            <div className={styles.formGroup}>
+              <label htmlFor="username">اسم المستخدم</label>
+              <input
+                id="username"
+                name="username"
+                type="text"
+                value={formData.username}
+                onChange={handleChange}
+                required
+              />
+            </div>
+
+            <div className={styles.formGroup}>
+              <label htmlFor="phone">رقم الجوال</label>
+              <input
+                id="phone"
+                type="tel"
+                value={formData.phone}
+                readOnly
+                className={styles.readOnlyInput}
+              />
+            </div>
+
+            <div className={styles.formGroup}>
+              <label htmlFor="email">البريد الإلكتروني</label>
+              <input
+                id="email"
+                type="email"
+                value={formData.email}
+                readOnly
+                className={styles.readOnlyInput}
+              />
+            </div>
           </div>
+        </section>
 
-          <div className={styles.formGroup}>
-            <label htmlFor="username">اسم المستخدم</label>
+        <section className={styles.passwordSection}>
+          <h2 className={styles.sectionTitle}>تغيير كلمة المرور</h2>
 
-            <input
-              id="username"
-              name="username"
-              type="text"
-              value={formData.username}
-              onChange={handleChange}
-            />
+          <div className={styles.passwordFields}>
+            <div className={styles.formGroup}>
+              <label htmlFor="currentPassword">كلمة المرور الحالية</label>
+              {renderPasswordField('currentPassword', 'أدخل كلمة المرور الحالية')}
+            </div>
+
+            <div className={styles.formGroup}>
+              <label htmlFor="newPassword">كلمة المرور الجديدة</label>
+              {renderPasswordField('newPassword', 'أدخل كلمة المرور الجديدة')}
+            </div>
+
+            <div className={styles.formGroup}>
+              <label htmlFor="confirmPassword">تأكيد كلمة المرور</label>
+              {renderPasswordField('confirmPassword', 'أعد إدخال كلمة المرور')}
+            </div>
           </div>
-
-          <div className={styles.formGroup}>
-  <label htmlFor="nationalId">رقم الهوية</label>
-
-  <input
-    id="nationalId"
-    name="nationalId"
-    type="text"
-    inputMode="numeric"
-    placeholder=" "
-    value={formData.nationalId}
-    onChange={handleChange}
-    maxLength={11}
-    pattern="[0-9]{11}"
-    title="رقم الهوية يجب أن يتكون من 11 رقمًا"
-    required
-  />
-</div>
-
-          <div className={styles.formGroup}>
-  <label htmlFor="phone">رقم الجوال</label>
-
-  <input
-    id="phone"
-    name="phone"
-    type="tel"
-    inputMode="numeric"
-    placeholder="05xxxxxxxx"
-    value={formData.phone}
-    onChange={handleChange}
-    maxLength={10}
-    pattern="05[0-9]{8}"
-    title="رقم الجوال يجب أن يبدأ بـ 05 ويتكون من 10 أرقام"
-    required
-  />
-</div>
-
-          <div className={styles.formGroup}>
-            <label htmlFor="email">الإيميل</label>
-
-            <input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="example@domain.com"
-              value={formData.email}
-              onChange={handleChange}
-            />
-          </div>
-        </div>
-
-        <div className={styles.passwordSection}>
-          <div className={styles.formGroup}>
-            <label htmlFor="currentPassword">كلمة المرور الحالية</label>
-
-            {renderPasswordField('currentPassword', 'كلمة المرور الحالية')}
-          </div>
-
-          <div className={styles.formGroup}>
-            <label htmlFor="newPassword">كلمة المرور الجديدة</label>
-
-            {renderPasswordField('newPassword', 'كلمة المرور الجديدة')}
-          </div>
-
-          <div className={styles.formGroup}>
-            <label htmlFor="confirmPassword">إعادة كلمة المرور</label>
-
-            {renderPasswordField('confirmPassword', 'إعادة كلمة المرور')}
-          </div>
-        </div>
+        </section>
 
         {error && (
           <p className={styles.errorMessage} role="alert">
@@ -243,7 +207,7 @@ function Profile() {
         <div className={styles.formActions}>
           <button type="submit" className={styles.saveButton}>
             <FaSave />
-            <span>حفظ</span>
+            <span>حفظ التغييرات</span>
           </button>
         </div>
       </form>

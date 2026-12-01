@@ -346,6 +346,7 @@ function EmployeeTicketDetails() {
               id="ticketStatus"
               value={ticket.status}
               onChange={handleStatusChange}
+              disabled={ticket.ratingSubmitted}
             >
               <option value="new">جديدة</option>
               <option value="inProgress">قيد المعالجة</option>
@@ -353,6 +354,29 @@ function EmployeeTicketDetails() {
               <option value="closed">مغلقة</option>
             </select>
           </div>
+          {ticket.ratingSubmitted && (
+  <div className={styles.card}>
+    <h3 className={styles.sectionTitle}>تقييم العميل</h3>
+
+    <div className={styles.customerRating}>
+      <div className={styles.ratingStars}>
+        {[1, 2, 3, 4, 5].map((star) => (
+          <FaStar
+            key={star}
+            className={
+              star <= ticket.rating
+                ? styles.activeStar
+                : styles.inactiveStar
+            }
+          />
+        ))}
+      </div>
+
+      <strong>{ticket.rating} من 5</strong>
+      <span>تم تقييم الخدمة من قبل العميل</span>
+    </div>
+  </div>
+)}
 
           {/* تقييم العميل - عرض فقط */}
           <div className={styles.card}>

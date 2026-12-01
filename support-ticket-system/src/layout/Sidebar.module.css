@@ -2,11 +2,12 @@
   width: 260px;
   min-height: 100vh;
   padding: 25px 15px;
-  background-color: #12618a;
+  background-color: #142C55;
   color: #ffffff;
 
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
 }
 
 .logo {
@@ -34,13 +35,14 @@
   gap: 13px;
   padding: 10px 15px;
   border: none;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: #ffffff;
   font-size: 18px;
   text-decoration: none;
   text-align: right;
   cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
 .navItem:hover {
@@ -58,8 +60,8 @@
   gap: 5px;
   padding: 8px 12px;
   margin-top: -8px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
 }
 
 .subMenuItem {
@@ -72,15 +74,15 @@
   color: #ffffff;
   font-size: 16px;
   text-decoration: none;
+  border-radius: 6px;
 }
 
 .subMenuItem:hover {
   background-color: rgba(255, 255, 255, 0.12);
-  border-radius: 5px;
 }
 
 .active {
-  background-color: rgba(255, 255, 255, 0.15);
+  background-color: #244879;
   color: #ffffff;
   font-weight: 700;
 }
@@ -110,10 +112,10 @@
   margin: auto 15px 20px;
   padding: 13px 16px;
 
-  border: 1px solid rgba(255, 80, 80, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 8px;
 
-  background-color: rgba(247, 66, 66, 0.9);
+  background-color: #244879;
   color: #ffffff;
 
   font-family: inherit;
@@ -131,7 +133,7 @@
 }
 
 .logoutButton:hover {
-  background-color: rgba(255, 70, 70, 1);
+  background-color: #6F89A9;
 }
 
 /* خلفية نافذة التأكيد */
@@ -145,7 +147,7 @@
   align-items: center;
   justify-content: center;
 
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(20, 44, 85, 0.5);
   backdrop-filter: blur(3px);
 
   z-index: 9999;
@@ -160,10 +162,10 @@
   background: #ffffff;
   border-radius: 14px;
 
-  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 10px 35px rgba(20, 44, 85, 0.2);
 
   text-align: center;
-  color: #153e57;
+  color: #142C55;
 }
 
 .logoutModal h3 {
@@ -173,7 +175,7 @@
 
 .logoutModal p {
   margin-bottom: 24px;
-  color: #687b88;
+  color: #6F89A9;
 }
 
 .modalActions {
@@ -193,28 +195,28 @@
 }
 
 .confirmLogout {
-  background: #f44343;
+  background: #244879;
   color: white;
 }
 
 .confirmLogout:hover {
-  background: #d93636;
+  background: #142C55;
 }
 
 .cancelLogout {
-  background: #edf2f5;
-  color: #153e57;
+  background: #F1F4F8;
+  color: #142C55;
 }
 
 .cancelLogout:hover {
-  background: #dce6ec;
+  background: #DCE4EF;
 }
+
 /* Responsive - Tablet */
 @media (max-width: 768px) {
   .sidebar {
     width: 200px;
     padding: 20px 10px;
-    flex-shrink: 0;
   }
 
   .navItem {
@@ -240,59 +242,16 @@
 /* Responsive - Mobile */
 @media (max-width: 480px) {
   .sidebar {
-    width: 75px;
-    min-width: 75px;
-    padding: 15px 5px;
-    overflow: hidden;
-  }
-
-  .logo h2 {
-    font-size: 12px;
-    overflow-wrap: anywhere;
-  }
-
-  .sidebarLogo img {
-    width: 55px;
-  }
-
-  .navItem {
-    justify-content: center;
-    padding: 10px 5px;
-    gap: 5px;
-    font-size: 12px;
-  }
-
-  .subMenu {
-    padding: 5px;
-  }
-
-  .subMenuItem {
-    justify-content: center;
-    font-size: 11px;
-    padding: 5px;
-  }
-
-  .logoutButton {
-    width: 100%;
-    margin: auto 0 10px;
-    justify-content: center;
-    padding: 10px 5px;
-    font-size: 12px;
-  }
-}
-
-@media (max-width: 480px) {
-  .sidebar {
     position: fixed;
     top: 0;
     right: 0;
 
+    width: 260px;
+    min-width: 260px;
     height: 100vh;
     height: 100dvh;
 
-    width: 260px;
-    min-width: 260px;
-
+    padding: 20px 10px;
     z-index: 1001;
 
     transform: translateX(100%);
@@ -304,5 +263,34 @@
 
   .sidebarOpen {
     transform: translateX(0);
+  }
+
+  .logo h2 {
+    font-size: 18px;
+  }
+
+  .sidebarLogo img {
+    width: 120px;
+  }
+
+  .navItem {
+    justify-content: flex-start;
+    padding: 10px;
+    gap: 8px;
+    font-size: 15px;
+  }
+
+  .subMenuItem {
+    justify-content: flex-start;
+    font-size: 14px;
+    padding: 7px 10px;
+  }
+
+  .logoutButton {
+    width: calc(100% - 20px);
+    margin: auto 10px 15px;
+    justify-content: flex-start;
+    padding: 13px 16px;
+    font-size: 14px;
   }
 }
