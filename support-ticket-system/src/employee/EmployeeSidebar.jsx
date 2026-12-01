@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+
 import {
   FaThLarge,
   FaTicketAlt,
@@ -10,7 +11,7 @@ import {
 
 import styles from './EmployeeSidebar.module.css';
 
-function EmployeeSidebar() {
+function EmployeeSidebar({ isOpen, onClose }) {
   const navigate = useNavigate();
   const username = localStorage.getItem('username');
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -42,29 +43,38 @@ function EmployeeSidebar() {
     localStorage.removeItem('username');
     localStorage.removeItem('role');
     localStorage.removeItem('employeeId');
+
+    setShowLogoutModal(false);
     navigate('/login');
   };
 
   return (
     <>
-      <aside className={styles.sidebar} dir="rtl">
-
+      <aside
+        className={`${styles.sidebar} ${
+          isOpen ? styles.sidebarOpen : styles.sidebarCollapsed
+        }`}
+        dir="rtl"
+      >
+        {/* الشعار */}
         <div className={styles.logo}>
           <h2>ماتركس</h2>
           <span>بوابة الدعم الفني</span>
         </div>
 
+        {/* بيانات الموظف */}
         <div className={styles.profile}>
           <div className={styles.avatar}>
-            {username?.charAt(0).toUpperCase()}
+            {username?.charAt(0).toUpperCase() || '?'}
           </div>
 
-          <div>
-            <h4>{username}</h4>
+          <div className={styles.profileInfo}>
+            <h4>{username || 'الموظف'}</h4>
             <span>موظف الدعم الفني</span>
           </div>
         </div>
 
+        {/* القائمة الرئيسية */}
         <nav className={styles.navigation}>
           <p className={styles.menuTitle}>القائمة الرئيسية</p>
 
@@ -76,6 +86,7 @@ function EmployeeSidebar() {
               className={({ isActive }) =>
                 `${styles.menuItem} ${isActive ? styles.active : ''}`
               }
+              onClick={onClose}
             >
               {item.icon}
               <span>{item.title}</span>
@@ -83,16 +94,18 @@ function EmployeeSidebar() {
           ))}
         </nav>
 
+        {/* تسجيل الخروج */}
         <button
+          type="button"
           className={styles.logout}
           onClick={() => setShowLogoutModal(true)}
         >
           <FaSignOutAlt />
           <span>تسجيل الخروج</span>
         </button>
-
       </aside>
 
+      {/* نافذة تأكيد تسجيل الخروج */}
       {showLogoutModal && (
         <div
           className={styles.modalOverlay}
@@ -111,22 +124,22 @@ function EmployeeSidebar() {
 
             <p>هل أنت متأكد من رغبتك في تسجيل الخروج؟</p>
 
-            <div className={styles.modalActions}> 
-                
-                <button
+            <div className={styles.modalActions}>
+              <button
+                type="button"
                 className={styles.confirmButton}
                 onClick={handleLogout}
               >
                 تسجيل الخروج
               </button>
+
               <button
+                type="button"
                 className={styles.cancelButton}
                 onClick={() => setShowLogoutModal(false)}
               >
                 إلغاء
               </button>
-
-             
             </div>
           </div>
         </div>
