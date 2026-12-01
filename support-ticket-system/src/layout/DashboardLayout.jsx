@@ -5,14 +5,18 @@ import Header from './Header';
 import styles from './DashboardLayout.module.css';
 
 function DashboardLayout() {
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(
+    () => window.innerWidth > 768
+  );
 
   const toggleMenu = () => {
     setMenuOpen((previous) => !previous);
   };
 
   const closeMenu = () => {
-    setMenuOpen(false);
+    if (window.innerWidth <= 768) {
+      setMenuOpen(false);
+    }
   };
 
   return (

@@ -1,5 +1,7 @@
+/* القائمة الجانبية الأساسية */
 .sidebar {
   width: 260px;
+  min-width: 260px;
   min-height: 100vh;
   padding: 25px 15px;
   background-color: #142C55;
@@ -8,85 +10,11 @@
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
+
+  transition: width 0.3s ease, padding 0.3s ease;
 }
 
-.logo {
-  padding: 15px 10px 35px;
-  text-align: center;
-}
-
-.logo h2 {
-  font-size: 21px;
-  font-weight: 700;
-}
-
-.navigation {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  flex: 1;
-}
-
-.navItem {
-  width: 100%;
-  min-height: 48px;
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  padding: 10px 15px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: #ffffff;
-  font-size: 18px;
-  text-decoration: none;
-  text-align: right;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-
-.navItem:hover {
-  background-color: rgba(255, 255, 255, 0.12);
-}
-
-.chevron {
-  margin-right: auto;
-  font-size: 13px;
-}
-
-.subMenu {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 8px 12px;
-  margin-top: -8px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-}
-
-.subMenuItem {
-  min-height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  padding: 7px 10px;
-  color: #ffffff;
-  font-size: 16px;
-  text-decoration: none;
-  border-radius: 6px;
-}
-
-.subMenuItem:hover {
-  background-color: rgba(255, 255, 255, 0.12);
-}
-
-.active {
-  background-color: #244879;
-  color: #ffffff;
-  font-weight: 700;
-}
-
+/* الشعار والعنوان */
 .sidebarLogo {
   display: flex;
   justify-content: center;
@@ -99,6 +27,60 @@
   max-width: 100%;
   height: auto;
   object-fit: contain;
+}
+
+.logo {
+  padding: 15px 10px 35px;
+  text-align: center;
+}
+
+.logo h2 {
+  font-size: 21px;
+  font-weight: 700;
+}
+
+/* روابط القائمة المستقلة */
+.navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex: 1;
+}
+
+.navItem {
+  width: 100%;
+  min-height: 48px;
+
+  display: flex;
+  align-items: center;
+  gap: 13px;
+
+  padding: 10px 15px;
+
+  border: none;
+  border-radius: 8px;
+
+  background: transparent;
+  color: #ffffff;
+
+  font-family: inherit;
+  font-size: 18px;
+  text-decoration: none;
+  text-align: right;
+
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.navItem:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* الرابط النشط */
+.active {
+  background-color: #244879;
+  color: #ffffff;
+  font-weight: 700;
 }
 
 /* تسجيل الخروج */
@@ -153,7 +135,7 @@
   z-index: 9999;
 }
 
-/* نافذة التأكيد */
+/* نافذة تأكيد تسجيل الخروج */
 .logoutModal {
   width: 350px;
   max-width: calc(100% - 40px);
@@ -196,7 +178,7 @@
 
 .confirmLogout {
   background: #244879;
-  color: white;
+  color: #ffffff;
 }
 
 .confirmLogout:hover {
@@ -212,35 +194,19 @@
   background: #DCE4EF;
 }
 
-/* Responsive - Tablet */
-@media (max-width: 768px) {
-  .sidebar {
-    width: 200px;
-    padding: 20px 10px;
-  }
-
-  .navItem {
-    font-size: 15px;
-    gap: 8px;
-    padding: 10px;
-  }
-
-  .subMenuItem {
-    font-size: 14px;
-  }
-
-  .sidebarLogo img {
-    width: 120px;
-  }
-
-  .logoutButton {
-    width: calc(100% - 20px);
-    margin: auto 10px 15px;
+/* الكمبيوتر: إخفاء وإظهار القائمة */
+@media (min-width: 769px) {
+  .sidebarCollapsed {
+    width: 0;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: none;
   }
 }
 
-/* Responsive - Mobile */
-@media (max-width: 480px) {
+/* الجوال والتابلت */
+@media (max-width: 768px) {
   .sidebar {
     position: fixed;
     top: 0;
@@ -252,6 +218,7 @@
     height: 100dvh;
 
     padding: 20px 10px;
+
     z-index: 1001;
 
     transform: translateX(100%);
@@ -261,6 +228,7 @@
     overflow-x: hidden;
   }
 
+  /* عند فتح القائمة */
   .sidebarOpen {
     transform: translateX(0);
   }
@@ -280,15 +248,10 @@
     font-size: 15px;
   }
 
-  .subMenuItem {
-    justify-content: flex-start;
-    font-size: 14px;
-    padding: 7px 10px;
-  }
-
   .logoutButton {
     width: calc(100% - 20px);
     margin: auto 10px 15px;
+
     justify-content: flex-start;
     padding: 13px 16px;
     font-size: 14px;

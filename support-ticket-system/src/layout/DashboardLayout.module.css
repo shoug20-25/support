@@ -21,12 +21,31 @@
   background-color: #F1F4F8;
 }
 
-/* زر القائمة - مخفي في الكمبيوتر */
+/* زر فتح وإغلاق القائمة */
 .menuButton {
-  display: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  z-index: 1002;
+  width: 45px;
+  height: 45px;
+  border: none;
+  border-radius: 8px;
+  background-color: #244879;
+  color: #ffffff;
+  font-size: 25px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
 }
 
-/* خلفية القائمة عند فتحها */
+.menuButton:hover {
+  background-color: #142C55;
+}
+
+/* خلفية القائمة على الجوال */
 .menuOverlay {
   display: none;
 }
@@ -38,8 +57,8 @@
   }
 }
 
-/* الجوال */
-@media (max-width: 480px) {
+/* الجوال والتابلت */
+@media (max-width: 768px) {
   .layout {
     width: 100%;
     overflow-x: hidden;
@@ -55,39 +74,10 @@
     padding: 10px;
   }
 
-  .menuButton {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    position: fixed;
-    top: 15px;
-    right: 15px;
-    z-index: 1002;
-
-    width: 45px;
-    height: 45px;
-
-    border: none;
-    border-radius: 8px;
-
-    background-color: #244879;
-    color: #ffffff;
-
-    font-size: 25px;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-  }
-
-  .menuButton:hover {
-    background-color: #142C55;
-  }
-
   .menuOverlay {
     display: block;
     position: fixed;
     inset: 0;
-
     background: rgba(20, 44, 85, 0.45);
     z-index: 1000;
   }
