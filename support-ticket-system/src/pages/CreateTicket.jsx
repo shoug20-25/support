@@ -127,72 +127,108 @@ function CreateTicket() {
   };
 
   const onSubmit = (data) => {
-    if (!captchaVerified) {
-      setError('يرجى إكمال رمز التحقق أولاً');
-      return;
-    }
+  if (!captchaVerified) {
+    setError('يرجى إكمال رمز التحقق أولاً');
+    return;
+  }
 
-    try {
-      const existingTickets = JSON.parse(
-        localStorage.getItem('tickets') || '[]'
-      );
+  try {
+    const existingTickets = JSON.parse(
+      localStorage.getItem('tickets') || '[]'
+    );
 
-      let ticketId;
+    let ticketId;
 
-      do {
-        ticketId = Math.floor(100000 + Math.random() * 900000);
-      } while (existingTickets.some((ticket) => ticket.id === ticketId));
+    do {
+      ticketId = Math.floor(100000 + Math.random() * 900000);
+    } while (
+      existingTickets.some(
+        (ticket) => String(ticket.id) === String(ticketId)
+      )
+    );
 
-      const priority = priorityMapping[data.requestType];
+    const priority = priorityMapping[data.requestType];
 
-      const newTicket = {
-        id: ticketId,
-        title: data.title.trim(),
-        content: data.content.trim(),
+    // بيانات العميل الحالي
+    const customerUsername =
+      localStorage.getItem('customerUsername') ||
+      localStorage.getItem('username') ||
+      'customer';
 
-        system: systemLabels[data.system],
-        department: departmentLabels[data.department],
+    const customerEmail =
+      localStorage.getItem('email') || '';
 
-        requestType: data.requestType,
-        requestTypeLabel: requestTypeLabels[data.requestType],
+    const newTicket = {
+      id: ticketId,
 
-        priority,
-        priorityLabel: priorityLabels[priority],
+      // تفاصيل الطلب
+      title: data.title.trim(),
+      content: data.content.trim(),
 
-        date: new Date().toLocaleDateString('en-CA'),
-        createdAt: new Date().toISOString(),
-        status: 'new',
+      system: systemLabels[data.system],
+      department: departmentLabels[data.department],
 
-        attachments: attachments.map((file) => ({
-          name: file.name,
-          size: file.size,
-          type: file.type,
-        })),
+      requestType: data.requestType,
+      requestTypeLabel: requestTypeLabels[data.requestType],
 
-        assignedEmployeeId: 'EMP001',
-        assignedEmployeeName: 'موظف الدعم الفني',
+      // الأولوية
+      priority,
+      priorityLabel: priorityLabels[priority],
 
-        createdBy: localStorage.getItem('username') || 'customer',
-      };
+      // التواريخ والحالة
+      date: new Date().toLocaleDateString('en-CA'),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      status: 'new',
 
-      const updatedTickets = [newTicket, ...existingTickets];
+      // الردود والتقييم
+      responses: [],
+      rating: null,
+      ratingSubmitted: false,
+      ratedAt: null,
 
-      localStorage.setItem('tickets', JSON.stringify(updatedTickets));
+      // المرفقات
+      attachments: attachments.map((file) => ({
+        name: file.name,
+        size: file.size,
+        type: file.type,
+      })),
 
-      setError('');
-      setSuccessMessage('تم إرسال التذكرة بنجاح');
+      // بيانات الإسناد
+      assignedEmployeeId: 'EMP001',
+      assignedEmployeeName: 'موظف الدعم الفني',
 
-      resetForm();
+      // بيانات العميل
+      createdBy: customerUsername,
+      customerUsername,
+      customerEmail,
+    };
 
-      window.scrollTo({
-        top: 0,
-        behavior: 'smooth',
-      });
-    } catch (storageError) {
-      console.error('Ticket storage error:', storageError);
-      setError('تعذر حفظ التذكرة، يرجى المحاولة مرة أخرى');
-    }
-  };
+    const updatedTickets = [newTicket, ...existingTickets];
+
+    localStorage.setItem(
+      'tickets',
+      JSON.stringify(updatedTickets)
+    );
+
+    // تحديث الصفحات المفتوحة في نفس المتصفح
+    window.dispatchEvent(new Event('ticketsUpdated'));
+
+    setError('');
+    setSuccessMessage('تم إرسال التذكرة بنجاح');
+
+    resetForm();
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth',
+    });
+
+  } catch (storageError) {
+    console.error('Ticket storage error:', storageError);
+    setError('تعذر حفظ التذكرة، يرجى المحاولة مرة أخرى');
+  }
+};
 
   return (
     <div className={styles.createTicket} dir="rtl">

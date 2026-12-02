@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { FaStar, FaRegStar, FaSearch, FaRegCommentDots } from 'react-icons/fa';
+import {
+  FaStar,
+  FaRegStar,
+  FaSearch,
+  FaRegCommentDots,
+} from 'react-icons/fa';
+
 import styles from './EmployeeReviews.module.css';
 
 function EmployeeReviews() {
@@ -10,11 +16,18 @@ function EmployeeReviews() {
 
   useEffect(() => {
     const loadTickets = () => {
-      const savedTickets = JSON.parse(
-        localStorage.getItem('tickets') || '[]'
-      );
+      try {
+        const savedTickets = JSON.parse(
+          localStorage.getItem('tickets') || '[]'
+        );
 
-      setTickets(savedTickets);
+        setTickets(
+          Array.isArray(savedTickets) ? savedTickets : []
+        );
+      } catch (error) {
+        console.error('Error loading employee reviews:', error);
+        setTickets([]);
+      }
     };
 
     loadTickets();
@@ -37,6 +50,7 @@ function EmployeeReviews() {
       Number(ticket.rating) <= 5
   );
 
+  // متوسط تقييم العملاء
   const averageRating = reviews.length
     ? (
         reviews.reduce(
@@ -46,8 +60,9 @@ function EmployeeReviews() {
       ).toFixed(1)
     : '0.0';
 
+  // البحث برقم التذكرة أو عنوانها
   const filteredReviews = reviews.filter((ticket) => {
-    const searchValue = search.toLowerCase();
+    const searchValue = search.trim().toLowerCase();
 
     return (
       String(ticket.id).includes(searchValue) ||
@@ -55,23 +70,50 @@ function EmployeeReviews() {
     );
   });
 
+  // ترتيب التقييمات من الأحدث إلى الأقدم
+  const sortedReviews = [...filteredReviews].sort(
+    (a, b) => {
+      const dateA = new Date(a.ratedAt || 0).getTime();
+      const dateB = new Date(b.ratedAt || 0).getTime();
+
+      return (
+        (Number.isNaN(dateB) ? 0 : dateB) -
+        (Number.isNaN(dateA) ? 0 : dateA)
+      );
+    }
+  );
+
+  // تنسيق التاريخ
   const formatDate = (date) => {
     if (!date) return 'غير محدد';
 
-    return new Date(date).toLocaleDateString('ar-SA', {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return 'غير محدد';
+    }
+
+    return parsedDate.toLocaleDateString('ar-SA', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
     });
   };
 
+  // عرض النجوم
   const renderStars = (rating) => (
     <div className={styles.stars}>
       {[1, 2, 3, 4, 5].map((star) =>
         star <= Number(rating) ? (
-          <FaStar key={star} className={styles.activeStar} />
+          <FaStar
+            key={star}
+            className={styles.activeStar}
+          />
         ) : (
-          <FaRegStar key={star} className={styles.inactiveStar} />
+          <FaRegStar
+            key={star}
+            className={styles.inactiveStar}
+          />
         )
       )}
     </div>
@@ -80,10 +122,13 @@ function EmployeeReviews() {
   return (
     <main className={styles.page} dir="rtl">
 
+      {/* رأس الصفحة */}
       <div className={styles.header}>
         <div>
           <h1>تقييمات العملاء</h1>
-          <p>اطّلع على تقييمات العملاء للخدمات التي قدمتها.</p>
+          <p>
+            اطّلع على تقييمات العملاء للخدمات التي قدمتها.
+          </p>
         </div>
       </div>
 
@@ -119,6 +164,7 @@ function EmployeeReviews() {
           </span>
         </div>
 
+        {/* البحث */}
         <div className={styles.searchBox}>
           <FaSearch />
 
@@ -130,43 +176,43 @@ function EmployeeReviews() {
           />
         </div>
 
-        {filteredReviews.length > 0 ? (
+        {/* التقييمات */}
+        {sortedReviews.length > 0 ? (
           <div className={styles.reviewList}>
-            {filteredReviews
-              .sort(
-                (a, b) =>
-                  new Date(b.ratedAt || 0) -
-                  new Date(a.ratedAt || 0)
-              )
-              .map((ticket) => (
-                <article
-                  className={styles.reviewItem}
-                  key={ticket.id}
-                >
-                  <div className={styles.reviewTop}>
-                    <div>
-                      <h3>{ticket.title || 'تذكرة دعم فني'}</h3>
-                      <span>رقم التذكرة: #{ticket.id}</span>
-                    </div>
+            {sortedReviews.map((ticket) => (
+              <article
+                className={styles.reviewItem}
+                key={ticket.id}
+              >
+                <div className={styles.reviewTop}>
+                  <div>
+                    <h3>
+                      {ticket.title || 'تذكرة دعم فني'}
+                    </h3>
 
-                    <span className={styles.closedBadge}>
-                      مغلقة
+                    <span>
+                      رقم التذكرة: #{ticket.id}
                     </span>
                   </div>
 
-                  <div className={styles.reviewBottom}>
-                    {renderStars(ticket.rating)}
+                  <span className={styles.closedBadge}>
+                    مغلقة
+                  </span>
+                </div>
 
-                    <strong className={styles.ratingValue}>
-                      {ticket.rating} / 5
-                    </strong>
+                <div className={styles.reviewBottom}>
+                  {renderStars(ticket.rating)}
 
-                    <span className={styles.reviewDate}>
-                      {formatDate(ticket.ratedAt)}
-                    </span>
-                  </div>
-                </article>
-              ))}
+                  <strong className={styles.ratingValue}>
+                    {ticket.rating} / 5
+                  </strong>
+
+                  <span className={styles.reviewDate}>
+                    {formatDate(ticket.ratedAt)}
+                  </span>
+                </div>
+              </article>
+            ))}
           </div>
         ) : (
           <div className={styles.empty}>

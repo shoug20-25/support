@@ -22,7 +22,8 @@ const loginSchema = z.object({
       if (letters.length < 3 || numbers.length < 2) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: 'اسم المستخدم يجب أن يحتوي على 3 أحرف على الأقل ورقمين على الأقل',
+          message:
+            'اسم المستخدم يجب أن يحتوي على 3 أحرف على الأقل ورقمين على الأقل',
         });
       }
     }),
@@ -35,6 +36,7 @@ const loginSchema = z.object({
 
 function Login() {
   const navigate = useNavigate();
+
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
 
@@ -56,6 +58,7 @@ function Login() {
 
     let role = 'customer';
 
+    // التحقق من حساب الموظف
     if (username === 'employee01') {
       if (password !== '123456') {
         setLoginError('كلمة المرور غير صحيحة');
@@ -63,7 +66,10 @@ function Login() {
       }
 
       role = 'employee';
-    } else if (username === 'admin01') {
+    }
+
+    // التحقق من حساب المدير
+    else if (username === 'admin01') {
       if (password !== '123456') {
         setLoginError('كلمة المرور غير صحيحة');
         return;
@@ -74,27 +80,46 @@ function Login() {
 
     setLoginError('');
 
+    // حفظ بيانات الجلسة الحالية
     localStorage.setItem('username', username);
-localStorage.setItem('role', role);
+    localStorage.setItem('role', role);
 
-if (role === 'customer') {
-  localStorage.setItem('userNumber', 'CUS001');
-  localStorage.setItem('phone', '0500000000');
-  localStorage.setItem('email', 'customer@example.com');
-  localStorage.setItem('demoPassword', password);
-}
-if (role === 'employee') {
-  localStorage.setItem('employeeId', 'EMP001');
-} else {
-  localStorage.removeItem('employeeId');
-}
+    // إزالة بيانات الموظف السابقة قبل تحديد الحساب الحالي
+    localStorage.removeItem('employeeId');
 
-    if (role === 'employee') {
-      navigate('/employee/dashboard');
-    } else if (role === 'admin') {
-      navigate('/admin/dashboard');
-    } else {
-      navigate('/dashboard');
+    // حفظ بيانات العميل
+    if (role === 'customer') {
+      localStorage.setItem('customerUsername', username);
+      localStorage.setItem('userNumber', 'CUS001');
+      localStorage.setItem('phone', '0500000000');
+      localStorage.setItem('email', 'customer@example.com');
+
+      localStorage.removeItem('demoPassword');
+    }
+
+    // حفظ بيانات الموظف
+    else if (role === 'employee') {
+      localStorage.setItem('employeeUsername', username);
+      localStorage.setItem('employeeId', 'EMP001');
+    }
+
+    // حفظ بيانات المدير
+    else if (role === 'admin') {
+      localStorage.setItem('adminUsername', username);
+    }
+
+    // التوجيه حسب الدور
+    switch (role) {
+      case 'employee':
+        navigate('/employee/dashboard');
+        break;
+
+      case 'admin':
+        navigate('/admin/dashboard');
+        break;
+
+      default:
+        navigate('/dashboard');
     }
   };
 
@@ -149,9 +174,13 @@ if (role === 'employee') {
               <button
                 type="button"
                 className={styles.passwordToggle}
-                onClick={() => setShowPassword((previous) => !previous)}
+                onClick={() =>
+                  setShowPassword((previous) => !previous)
+                }
                 aria-label={
-                  showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'
+                  showPassword
+                    ? 'إخفاء كلمة المرور'
+                    : 'إظهار كلمة المرور'
                 }
               >
                 {showPassword ? <FaEye /> : <FaEyeSlash />}

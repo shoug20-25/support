@@ -30,17 +30,20 @@ function EmployeeAllTickets() {
     };
   }, []);
 
-  // التذاكر التي انتهى الموظف من معالجتها
+  // التذاكر المغلقة التي تمت معالجتها من قِبل الموظف
   const employeeTickets = tickets.filter(
     (ticket) =>
       String(ticket.handledByEmployeeId) === String(employeeId) &&
-      ['resolved', 'closed'].includes(ticket.status)
+      ticket.status === 'closed'
   );
 
+  // البحث والتصفية
   const filteredTickets = employeeTickets.filter((ticket) => {
+    const searchValue = search.trim().toLowerCase();
+
     const matchesSearch =
-      String(ticket.id).includes(search) ||
-      ticket.title?.toLowerCase().includes(search.toLowerCase());
+      String(ticket.id).includes(searchValue) ||
+      ticket.title?.toLowerCase().includes(searchValue);
 
     const matchesStatus =
       statusFilter === 'all' || ticket.status === statusFilter;
@@ -49,7 +52,6 @@ function EmployeeAllTickets() {
   });
 
   const statusLabels = {
-    resolved: 'تمت المعالجة',
     closed: 'مغلقة',
   };
 
@@ -64,7 +66,7 @@ function EmployeeAllTickets() {
       <div className={styles.header}>
         <div>
           <h1>جميع التذاكر</h1>
-          <p>سجل التذاكر التي تمت معالجتها من قبلك.</p>
+          <p>سجل التذاكر التي تمت معالجتها وإغلاقها من قِبل العملاء.</p>
         </div>
 
         <span className={styles.count}>
@@ -90,7 +92,6 @@ function EmployeeAllTickets() {
             onChange={(e) => setStatusFilter(e.target.value)}
           >
             <option value="all">جميع الحالات</option>
-            <option value="resolved">تمت المعالجة</option>
             <option value="closed">مغلقة</option>
           </select>
         </div>
@@ -105,7 +106,7 @@ function EmployeeAllTickets() {
                   <th>النظام</th>
                   <th>الأولوية</th>
                   <th>الحالة</th>
-                  <th>تاريخ التحديث</th>
+                  <th>تاريخ الإغلاق</th>
                   <th>الإجراء</th>
                 </tr>
               </thead>
@@ -122,13 +123,7 @@ function EmployeeAllTickets() {
                     </td>
 
                     <td>
-                      <span
-                        className={`${styles.status} ${
-                          ticket.status === 'closed'
-                            ? styles.closed
-                            : styles.resolved
-                        }`}
-                      >
+                      <span className={`${styles.status} ${styles.closed}`}>
                         {statusLabels[ticket.status]}
                       </span>
                     </td>
@@ -158,14 +153,14 @@ function EmployeeAllTickets() {
 
             <h3>
               {employeeTickets.length === 0
-                ? 'لا توجد تذاكر في السجل'
+                ? 'لا توجد تذاكر مغلقة في السجل'
                 : 'لا توجد نتائج مطابقة'}
             </h3>
 
             <p>
               {employeeTickets.length === 0
-                ? 'ستظهر هنا التذاكر التي تنتهي من معالجتها.'
-                : 'جرّب تغيير كلمات البحث أو حالة التذكرة.'}
+                ? 'ستظهر هنا التذاكر بعد إغلاقها من قِبل العملاء.'
+                : 'جرّب تغيير كلمات البحث.'}
             </p>
           </div>
         )}

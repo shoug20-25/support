@@ -1,14 +1,18 @@
 import { useState } from 'react';
-import { Outlet } from 'react-router-dom';
-import { FaBell } from 'react-icons/fa';
+import { Outlet, useNavigate } from 'react-router-dom';
+import { FaBell, FaChevronDown, FaSignOutAlt } from 'react-icons/fa';
 
 import EmployeeSidebar from './EmployeeSidebar';
 import styles from './EmployeeLayout.module.css';
 
 function EmployeeLayout() {
-  const username = localStorage.getItem('username');
+  const navigate = useNavigate();
+
+  const username =
+    localStorage.getItem('employeeUsername') || 'employee01';
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const toggleMenu = () => {
     setMenuOpen((previous) => !previous);
@@ -20,9 +24,17 @@ function EmployeeLayout() {
     }
   };
 
+  const handleLogout = () => {
+    localStorage.removeItem('username');
+    localStorage.removeItem('employeeUsername');
+    localStorage.removeItem('employeeId');
+    localStorage.removeItem('role');
+
+    navigate('/login', { replace: true });
+  };
+
   return (
     <div className={styles.layout} dir="rtl">
-
       {menuOpen && (
         <div
           className={styles.menuOverlay}
@@ -36,9 +48,7 @@ function EmployeeLayout() {
       />
 
       <div className={styles.main}>
-
         <header className={styles.header}>
-
           <div className={styles.headerTitle}>
             <button
               type="button"
@@ -50,7 +60,7 @@ function EmployeeLayout() {
               {menuOpen ? '✕' : '☰'}
             </button>
 
-            <div>
+            <div className={styles.headerHeading}>
               <h3>بوابة الموظف</h3>
               <span>إدارة ومتابعة تذاكر الدعم الفني</span>
             </div>
@@ -65,17 +75,44 @@ function EmployeeLayout() {
               <FaBell />
             </button>
 
-            <span className={styles.username}>
-              {username}
-            </span>
-          </div>
+            <div className={styles.profileWrapper}>
+              <button
+                type="button"
+                className={styles.profileButton}
+                onClick={() =>
+                  setProfileOpen((previous) => !previous)
+                }
+                aria-expanded={profileOpen}
+              >
+                <span className={styles.username}>
+                  مرحبًا، {username}
+                </span>
 
+                <FaChevronDown
+                  className={`${styles.profileArrow} ${
+                    profileOpen ? styles.profileArrowOpen : ''
+                  }`}
+                />
+              </button>
+
+              {profileOpen && (
+                <div className={styles.profileDropdown}>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                  >
+                    <FaSignOutAlt />
+                    <span>تسجيل الخروج</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
         </header>
 
         <section className={styles.content}>
           <Outlet />
         </section>
-
       </div>
     </div>
   );

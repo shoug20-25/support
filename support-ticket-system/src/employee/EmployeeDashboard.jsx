@@ -11,7 +11,12 @@ import {
 import styles from './EmployeeDashboard.module.css';
 
 function EmployeeDashboard() {
-  const username = localStorage.getItem('username');
+  const username =
+    localStorage.getItem('employeeUsername') ||
+    localStorage.getItem('username') ||
+    'موظف الدعم الفني';
+
+  const employeeId = localStorage.getItem('employeeId');
 
   const [tickets, setTickets] = useState([]);
 
@@ -27,28 +32,38 @@ function EmployeeDashboard() {
     loadTickets();
 
     window.addEventListener('storage', loadTickets);
+    window.addEventListener('ticketsUpdated', loadTickets);
 
     return () => {
       window.removeEventListener('storage', loadTickets);
+      window.removeEventListener('ticketsUpdated', loadTickets);
     };
   }, []);
 
-  const newTickets = tickets.filter(
+  // التذاكر المرتبطة بالموظف الحالي
+  const employeeTickets = tickets.filter(
+    (ticket) =>
+      String(ticket.assignedEmployeeId) === String(employeeId) ||
+      String(ticket.handledByEmployeeId) === String(employeeId)
+  );
+
+  // إحصائيات التذاكر
+  const newTickets = employeeTickets.filter(
     (ticket) => ticket.status === 'new'
   );
 
-  const inProgressTickets = tickets.filter(
+  const inProgressTickets = employeeTickets.filter(
     (ticket) => ticket.status === 'inProgress'
   );
 
-  const resolvedTickets = tickets.filter(
+  const resolvedTickets = employeeTickets.filter(
     (ticket) => ticket.status === 'resolved'
   );
 
   const stats = [
     {
       title: 'إجمالي التذاكر',
-      count: tickets.length,
+      count: employeeTickets.length,
       icon: <FaTicketAlt />,
       color: 'blue',
     },
@@ -65,7 +80,7 @@ function EmployeeDashboard() {
       color: 'purple',
     },
     {
-      title: 'التذاكر المحلولة',
+      title: 'بانتظار تقييم العميل',
       count: resolvedTickets.length,
       icon: <FaCheckCircle />,
       color: 'green',
@@ -81,7 +96,7 @@ function EmployeeDashboard() {
   const statusLabels = {
     new: 'جديدة',
     inProgress: 'قيد المعالجة',
-    resolved: 'تم الحل',
+    resolved: 'تمت المعالجة',
     closed: 'مغلقة',
   };
 
@@ -94,6 +109,7 @@ function EmployeeDashboard() {
   const getStatusClass = (status) => {
     if (status === 'new') return styles.new;
     if (status === 'inProgress') return styles.inProgress;
+
     if (status === 'resolved' || status === 'closed') {
       return styles.resolved;
     }
@@ -101,7 +117,15 @@ function EmployeeDashboard() {
     return '';
   };
 
-  const recentTickets = tickets.slice(0, 5);
+  // أحدث التذاكر المرتبطة بالموظف
+  const recentTickets = [...employeeTickets]
+    .sort((a, b) => {
+      const dateA = new Date(a.createdAt || a.date || 0).getTime();
+      const dateB = new Date(b.createdAt || b.date || 0).getTime();
+
+      return dateB - dateA;
+    })
+    .slice(0, 5);
 
   return (
     <main className={styles.dashboard} dir="rtl">
@@ -111,7 +135,7 @@ function EmployeeDashboard() {
         <div>
           <h1>لوحة التحكم</h1>
           <p>
-            مرحبًا {username}، إليك ملخص تذاكر الدعم الفني.
+            مرحبًا {username}، إليك ملخص تذاكرك في نظام الدعم الفني.
           </p>
         </div>
       </div>
@@ -138,11 +162,11 @@ function EmployeeDashboard() {
         <div className={styles.sectionHeader}>
           <div>
             <h2>أحدث التذاكر</h2>
-            <p>آخر التذاكر التي تم إرسالها عبر النظام</p>
+            <p>آخر التذاكر المسندة إليك</p>
           </div>
 
           <Link
-            to="/employee/all-tickets"
+            to="/employee/tickets"
             className={styles.viewAll}
           >
             عرض الكل
@@ -171,7 +195,7 @@ function EmployeeDashboard() {
 
                     <td>{ticket.title}</td>
 
-                    <td>{ticket.system}</td>
+                    <td>{ticket.system || 'غير محدد'}</td>
 
                     <td>
                       <span
@@ -189,7 +213,7 @@ function EmployeeDashboard() {
                       </span>
                     </td>
 
-                    <td>{ticket.date}</td>
+                    <td>{ticket.date || 'غير محدد'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -198,8 +222,8 @@ function EmployeeDashboard() {
         ) : (
           <div className={styles.emptyState}>
             <FaTicketAlt />
-            <h3>لا توجد تذاكر حتى الآن</h3>
-            <p>ستظهر التذاكر هنا عند إرسالها من واجهة العميل.</p>
+            <h3>لا توجد تذاكر مسندة إليك حتى الآن</h3>
+            <p>ستظهر التذاكر هنا عند إسنادها إليك.</p>
           </div>
         )}
 

@@ -24,7 +24,9 @@ function EmployeeTicketDetails() {
   const [successMessage, setSuccessMessage] = useState('');
 
   const employeeName =
-    localStorage.getItem('username') || 'موظف الدعم الفني';
+    localStorage.getItem('employeeUsername') ||
+    localStorage.getItem('username') ||
+    'موظف الدعم الفني';
 
   const employeeId = localStorage.getItem('employeeId');
 
@@ -41,6 +43,7 @@ function EmployeeTicketDetails() {
     low: 'منخفضة',
   };
 
+  // تحميل بيانات التذكرة
   const loadTicket = () => {
     const savedTickets = JSON.parse(
       localStorage.getItem('tickets') || '[]'
@@ -50,7 +53,18 @@ function EmployeeTicketDetails() {
       (item) => String(item.id) === String(id)
     );
 
-    setTicket(foundTicket || null);
+    // التأكد من أن التذكرة مرتبطة بالموظف الحالي
+    const isAssignedToEmployee =
+      String(foundTicket?.assignedEmployeeId) === String(employeeId);
+
+    const isHandledByEmployee =
+      String(foundTicket?.handledByEmployeeId) === String(employeeId);
+
+    setTicket(
+      isAssignedToEmployee || isHandledByEmployee
+        ? foundTicket
+        : null
+    );
   };
 
   useEffect(() => {
@@ -63,8 +77,9 @@ function EmployeeTicketDetails() {
       window.removeEventListener('storage', loadTicket);
       window.removeEventListener('ticketsUpdated', loadTicket);
     };
-  }, [id]);
+  }, [id, employeeId]);
 
+  // تحديث بيانات التذكرة
   const updateTicket = (updatedTicket) => {
     const savedTickets = JSON.parse(
       localStorage.getItem('tickets') || '[]'
@@ -87,7 +102,13 @@ function EmployeeTicketDetails() {
 
     const newStatus = event.target.value;
 
-    if (!['new', 'inProgress', 'resolved'].includes(newStatus)) {
+    // السماح بالانتقال بين الحالات وفق تسلسل العمل
+    const allowedTransitions = {
+      new: ['inProgress'],
+      inProgress: ['resolved'],
+    };
+
+    if (!allowedTransitions[ticket.status]?.includes(newStatus)) {
       return;
     }
 
@@ -97,9 +118,11 @@ function EmployeeTicketDetails() {
       ...ticket,
       status: newStatus,
       updatedAt: now,
+
       ...(newStatus === 'inProgress' && {
         startedAt: ticket.startedAt || now,
       }),
+
       ...(newStatus === 'resolved' && {
         resolvedAt: now,
         handledByEmployeeId: employeeId,
@@ -108,6 +131,7 @@ function EmployeeTicketDetails() {
     };
 
     updateTicket(updatedTicket);
+
     setError('');
     setSuccessMessage('تم تحديث حالة التذكرة بنجاح');
   };
@@ -121,13 +145,8 @@ function EmployeeTicketDetails() {
       return;
     }
 
-    if (ticket.status === 'resolved' || ticket.status === 'closed') {
-      setError('لا يمكن إضافة رد بعد اكتمال معالجة التذكرة');
-      return;
-    }
-
     if (ticket.status !== 'inProgress') {
-      setError('غيّر حالة التذكرة إلى قيد المعالجة أولًا');
+      setError('لا يمكن إرسال رد إلا أثناء معالجة التذكرة');
       return;
     }
 
@@ -154,6 +173,7 @@ function EmployeeTicketDetails() {
     setSuccessMessage('تم إرسال الرد بنجاح');
   };
 
+  // تنسيق التاريخ
   const formatDate = (date) => {
     if (!date) return 'غير متوفر';
 
@@ -167,7 +187,8 @@ function EmployeeTicketDetails() {
     return (
       <main className={styles.page} dir="rtl">
         <div className={styles.notFound}>
-          <h2>التذكرة غير موجودة</h2>
+          <h2>التذكرة غير موجودة أو غير مسندة إليك</h2>
+
           <button onClick={() => navigate('/employee/tickets')}>
             العودة إلى التذاكر المسندة
           </button>
@@ -180,8 +201,12 @@ function EmployeeTicketDetails() {
   const attachments = ticket.attachments || [];
 
   const canReply = ticket.status === 'inProgress';
+
   const canChangeStatus =
-    ticket.status !== 'resolved' && ticket.status !== 'closed';
+    ticket.status === 'new' || ticket.status === 'inProgress';
+
+  // تحديد صفحة العودة حسب حالة التذكرة
+  const isClosed = ticket.status === 'closed';
 
   return (
     <main className={styles.page} dir="rtl">
@@ -190,14 +215,14 @@ function EmployeeTicketDetails() {
         className={styles.backButton}
         onClick={() =>
           navigate(
-            ticket.status === 'resolved' || ticket.status === 'closed'
+            isClosed
               ? '/employee/all-tickets'
               : '/employee/tickets'
           )
         }
       >
         <FaArrowRight />
-        {ticket.status === 'resolved' || ticket.status === 'closed'
+        {isClosed
           ? 'العودة إلى جميع التذاكر'
           : 'العودة إلى التذاكر المسندة'}
       </button>
@@ -400,12 +425,12 @@ function EmployeeTicketDetails() {
                 <strong>
                   {ticket.customerName ||
                     ticket.customerUsername ||
+                    ticket.createdBy ||
                     'بيانات العميل'}
                 </strong>
 
                 <span>
                   {ticket.customerEmail ||
-                    ticket.customerUsername ||
                     'غير متوفرة'}
                 </span>
               </div>
@@ -431,6 +456,7 @@ function EmployeeTicketDetails() {
               <option value="new">جديدة</option>
               <option value="inProgress">قيد المعالجة</option>
               <option value="resolved">تمت المعالجة</option>
+
               {ticket.status === 'closed' && (
                 <option value="closed">مغلقة</option>
               )}
@@ -445,6 +471,18 @@ function EmployeeTicketDetails() {
             {ticket.status === 'inProgress' && (
               <p className={styles.noResponses}>
                 بعد الانتهاء من حل المشكلة، غيّر الحالة إلى «تمت المعالجة».
+              </p>
+            )}
+
+            {ticket.status === 'resolved' && (
+              <p className={styles.noResponses}>
+                التذكرة بانتظار تقييم العميل، وستنتقل إلى سجل التذاكر بعد إغلاقها.
+              </p>
+            )}
+
+            {ticket.status === 'closed' && (
+              <p className={styles.noResponses}>
+                أُغلقت التذكرة بعد تقييم العميل.
               </p>
             )}
           </div>

@@ -13,7 +13,7 @@ import styles from './TicketDetails.module.css';
 const statusLabels = {
   new: 'جديدة',
   inProgress: 'قيد المعالجة',
-  resolved: 'تم الحل',
+  resolved: 'تمت المعالجة',
   closed: 'مغلقة',
 
   // الحالات القديمة
@@ -29,8 +29,9 @@ function TicketDetails() {
   const [ticket, setTicket] = useState(null);
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
-  const [ratingSubmitted, setRatingSubmitted] = useState(false);
+  const [ratingError, setRatingError] = useState('');
 
+  // تحميل بيانات التذكرة وتحديثها
   useEffect(() => {
     const loadTicket = () => {
       try {
@@ -51,44 +52,92 @@ function TicketDetails() {
 
     loadTicket();
 
+    // تحديث عند تغيير البيانات من تبويب آخر
     window.addEventListener('storage', loadTicket);
+
+    // تحديث عند تغيير البيانات من نفس التبويب
+    window.addEventListener('ticketsUpdated', loadTicket);
 
     return () => {
       window.removeEventListener('storage', loadTicket);
+      window.removeEventListener('ticketsUpdated', loadTicket);
     };
   }, [id]);
 
+  // إرسال تقييم العميل وإغلاق التذكرة
   const handleRatingSubmit = () => {
-  if (rating === 0 || !ticket || ticket.ratingSubmitted) return;
+    if (!ticket || rating === 0 || ticket.ratingSubmitted) {
+      return;
+    }
 
-  const updatedTicket = {
-    ...ticket,
-    rating,
-    ratingSubmitted: true,
-    ratedAt: new Date().toISOString(),
-    status: 'closed',
-    updatedAt: new Date().toISOString(),
+    const canRate =
+      ticket.status === 'resolved' ||
+      ticket.status === 'completed';
+
+    if (!canRate) {
+      setRatingError('لا يمكن تقييم التذكرة في حالتها الحالية');
+      return;
+    }
+
+    try {
+      const savedTickets = JSON.parse(
+        localStorage.getItem('tickets') || '[]'
+      );
+
+      const currentTicket = savedTickets.find(
+        (item) => String(item.id) === String(id)
+      );
+
+      if (!currentTicket || currentTicket.ratingSubmitted) {
+        setTicket(currentTicket || null);
+        return;
+      }
+
+      const now = new Date().toISOString();
+
+      const updatedTicket = {
+        ...currentTicket,
+        rating,
+        ratingSubmitted: true,
+        ratedAt: now,
+        status: 'closed',
+        updatedAt: now,
+      };
+
+      const updatedTickets = savedTickets.map((item) =>
+        String(item.id) === String(id)
+          ? updatedTicket
+          : item
+      );
+
+      localStorage.setItem(
+        'tickets',
+        JSON.stringify(updatedTickets)
+      );
+
+      setTicket(updatedTicket);
+      setRatingError('');
+
+      // تحديث بقية صفحات النظام بعد نجاح الحفظ
+      window.dispatchEvent(new Event('ticketsUpdated'));
+
+    } catch (error) {
+      console.error('Error submitting rating:', error);
+      setRatingError('تعذر إرسال التقييم، يرجى المحاولة مرة أخرى');
+    }
   };
 
-  const savedTickets = JSON.parse(
-    localStorage.getItem('tickets') || '[]'
-  );
-
-  const updatedTickets = savedTickets.map((item) =>
-    String(item.id) === String(id) ? updatedTicket : item
-  );
-
-  localStorage.setItem('tickets', JSON.stringify(updatedTickets));
-
-  setTicket(updatedTicket);
-  setRatingSubmitted(true);
-};
-  window.dispatchEvent(new Event('ticketsUpdated'));
-
+  // تنسيق التاريخ
   const formatDate = (date) => {
     if (!date) return '';
 
-    return new Date(date).toLocaleString('ar-SA', {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) {
+      return '';
+    }
+
+    return parsedDate.toLocaleString('ar-SA', {
       dateStyle: 'medium',
       timeStyle: 'short',
     });
@@ -115,20 +164,20 @@ function TicketDetails() {
   }
 
   const attachments = ticket.attachments || [];
-
-  // قراءة ردود الموظف والعميل
   const responses = ticket.responses || [];
 
   // دعم الردود القديمة
   const allResponses = [
     ...(ticket.response
-      ? [{
-          id: 'old-response',
-          sender: 'موظف الدعم الفني',
-          senderRole: 'employee',
-          message: ticket.response,
-          createdAt: ticket.responseTime,
-        }]
+      ? [
+          {
+            id: 'old-response',
+            sender: 'موظف الدعم الفني',
+            senderRole: 'employee',
+            message: ticket.response,
+            createdAt: ticket.responseTime,
+          },
+        ]
       : []),
     ...responses,
   ];
@@ -229,9 +278,9 @@ function TicketDetails() {
 
         {allResponses.length > 0 ? (
           <div>
-            {allResponses.map((response) => (
+            {allResponses.map((response, index) => (
               <div
-                key={response.id}
+                key={response.id || index}
                 style={{
                   padding: '16px',
                   marginTop: '15px',
@@ -272,64 +321,75 @@ function TicketDetails() {
       </section>
 
       {/* تقييم الخدمة */}
-{(ticket.status === 'resolved' ||
-  ticket.status === 'completed' ||
-  ticket.ratingSubmitted) && (
-  <section className={styles.ratingCard}>
-    <h3>تقييم الخدمة</h3>
+      {(isResolved || ticket.ratingSubmitted) && (
+        <section className={styles.ratingCard}>
+          <h3>تقييم الخدمة</h3>
 
-    {ticket.ratingSubmitted ? (
-      <>
-        <div className={styles.stars}>
-          {[1, 2, 3, 4, 5].map((star) => (
-            <span
-              key={star}
-              className={`${styles.starButton} ${
-                star <= ticket.rating ? styles.starActive : ''
-              }`}
-            >
-              <FaStar />
-            </span>
-          ))}
-        </div>
+          {ticket.ratingSubmitted ? (
+            <>
+              <div className={styles.stars}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <span
+                    key={star}
+                    className={`${styles.starButton} ${
+                      star <= ticket.rating
+                        ? styles.starActive
+                        : ''
+                    }`}
+                  >
+                    <FaStar />
+                  </span>
+                ))}
+              </div>
 
-        <p>تم إرسال تقييمك بنجاح.</p>
-        <p>حالة التذكرة: مغلقة</p>
-      </>
-    ) : (
-      <>
-        <div className={styles.stars}>
-          {[1, 2, 3, 4, 5].map((star) => (
-            <button
-              key={star}
-              type="button"
-              className={`${styles.starButton} ${
-                star <= (hoverRating || rating)
-                  ? styles.starActive
-                  : ''
-              }`}
-              onClick={() => setRating(star)}
-              onMouseEnter={() => setHoverRating(star)}
-              onMouseLeave={() => setHoverRating(0)}
-              aria-label={`تقييم ${star} من 5`}
-            >
-              <FaStar />
-            </button>
-          ))}
-        </div>
+              <p>تم إرسال تقييمك بنجاح.</p>
+              <p>حالة التذكرة: مغلقة</p>
+            </>
+          ) : (
+            <>
+              <p>نرجو تقييم تجربتك مع خدمة الدعم الفني.</p>
 
-        <button
-          type="button"
-          className={styles.submitRating}
-          onClick={handleRatingSubmit}
-          disabled={rating === 0}
-        >
-          إرسال التقييم
-        </button>
-      </>
-    )}
-  </section>
-)}
+              <div className={styles.stars}>
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    className={`${styles.starButton} ${
+                      star <= (hoverRating || rating)
+                        ? styles.starActive
+                        : ''
+                    }`}
+                    onClick={() => {
+                      setRating(star);
+                      setRatingError('');
+                    }}
+                    onMouseEnter={() => setHoverRating(star)}
+                    onMouseLeave={() => setHoverRating(0)}
+                    aria-label={`تقييم ${star} من 5`}
+                  >
+                    <FaStar />
+                  </button>
+                ))}
+              </div>
+
+              {ratingError && (
+                <p className={styles.errorMessage} role="alert">
+                  {ratingError}
+                </p>
+              )}
+
+              <button
+                type="button"
+                className={styles.submitRating}
+                onClick={handleRatingSubmit}
+                disabled={rating === 0}
+              >
+                إرسال التقييم
+              </button>
+            </>
+          )}
+        </section>
+      )}
 
     </div>
   );

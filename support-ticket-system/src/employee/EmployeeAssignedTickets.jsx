@@ -30,18 +30,20 @@ function EmployeeAssignedTickets() {
     };
   }, []);
 
-  // التذاكر المسندة للموظف والتي لم تتم معالجتها بعد
+  // جميع التذاكر المسندة للموظف باستثناء التذاكر المغلقة
   const assignedTickets = tickets.filter(
     (ticket) =>
       String(ticket.assignedEmployeeId) === String(employeeId) &&
-      ['new', 'inProgress'].includes(ticket.status)
+      ['new', 'inProgress', 'resolved'].includes(ticket.status)
   );
 
   // البحث والتصفية
   const filteredTickets = assignedTickets.filter((ticket) => {
+    const searchValue = search.trim().toLowerCase();
+
     const matchesSearch =
-      String(ticket.id).includes(search) ||
-      ticket.title?.toLowerCase().includes(search.toLowerCase());
+      String(ticket.id).includes(searchValue) ||
+      ticket.title?.toLowerCase().includes(searchValue);
 
     const matchesStatus =
       statusFilter === 'all' || ticket.status === statusFilter;
@@ -52,6 +54,7 @@ function EmployeeAssignedTickets() {
   const statusLabels = {
     new: 'جديدة',
     inProgress: 'قيد المعالجة',
+    resolved: 'تمت المعالجة',
   };
 
   const priorityLabels = {
@@ -66,7 +69,9 @@ function EmployeeAssignedTickets() {
       <div className={styles.header}>
         <div>
           <h1>التذاكر المسندة</h1>
-          <p>التذاكر التي تم إسنادها إليك وتحتاج إلى معالجة.</p>
+          <p>
+            جميع التذاكر المسندة إليك حتى إغلاقها من قِبل العميل.
+          </p>
         </div>
 
         <span className={styles.count}>
@@ -95,6 +100,7 @@ function EmployeeAssignedTickets() {
             <option value="all">جميع الحالات</option>
             <option value="new">جديدة</option>
             <option value="inProgress">قيد المعالجة</option>
+            <option value="resolved">تمت المعالجة</option>
           </select>
         </div>
 
@@ -149,13 +155,13 @@ function EmployeeAssignedTickets() {
 
             <h3>
               {assignedTickets.length === 0
-                ? 'لا توجد تذاكر تحتاج إلى معالجة'
+                ? 'لا توجد تذاكر مسندة إليك'
                 : 'لا توجد نتائج مطابقة'}
             </h3>
 
             <p>
               {assignedTickets.length === 0
-                ? 'ستظهر هنا التذاكر الجديدة والتذاكر قيد المعالجة.'
+                ? 'ستظهر هنا جميع التذاكر المسندة إليك حتى إغلاقها.'
                 : 'جرّب تغيير كلمات البحث أو حالة التذكرة.'}
             </p>
           </div>
