@@ -11,6 +11,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 
 import Captcha from '../components/Captcha';
 import styles from './CreateTicket.module.css';
+import { supabase } from '../lib/supabaseClient';
 
 const ticketSchema = z.object({
   system: z.string().min(1, 'يرجى اختيار النظام'),
@@ -126,95 +127,63 @@ function CreateTicket() {
     );
   };
 
-  const onSubmit = (data) => {
+ const onSubmit = async (data) => {
   if (!captchaVerified) {
     setError('يرجى إكمال رمز التحقق أولاً');
     return;
   }
 
   try {
-    const existingTickets = JSON.parse(
-      localStorage.getItem('tickets') || '[]'
-    );
+    setError('');
 
-    let ticketId;
+    // التحقق من المستخدم الحالي
+    const { data: authData, error: authError } =
+      await supabase.auth.getUser();
 
-    do {
-      ticketId = Math.floor(100000 + Math.random() * 900000);
-    } while (
-      existingTickets.some(
-        (ticket) => String(ticket.id) === String(ticketId)
-      )
-    );
+    if (authError || !authData.user) {
+      throw new Error('انتهت الجلسة، يرجى تسجيل الدخول مجددًا');
+    }
 
+    const user = authData.user;
+
+    // تحديد الأولوية
     const priority = priorityMapping[data.requestType];
 
-    // بيانات العميل الحالي
-    const customerUsername =
-      localStorage.getItem('customerUsername') ||
-      localStorage.getItem('username') ||
-      'customer';
+    // حفظ التذكرة في Supabase
+    const { data: newTicket, error: insertError } = await supabase
+      .from('tickets')
+      .insert({
+        customer_id: user.id,
 
-    const customerEmail =
-      localStorage.getItem('email') || '';
+        title: data.title.trim(),
+        content: data.content.trim(),
 
-    const newTicket = {
-      id: ticketId,
+        system: systemLabels[data.system],
+        department: departmentLabels[data.department],
 
-      // تفاصيل الطلب
-      title: data.title.trim(),
-      content: data.content.trim(),
+        request_type: data.requestType,
+        request_type_label: requestTypeLabels[data.requestType],
 
-      system: systemLabels[data.system],
-      department: departmentLabels[data.department],
+        priority,
+        priority_label: priorityLabels[priority],
 
-      requestType: data.requestType,
-      requestTypeLabel: requestTypeLabels[data.requestType],
+        status: 'new',
 
-      // الأولوية
-      priority,
-      priorityLabel: priorityLabels[priority],
+        attachments: attachments.map((file) => ({
+          name: file.name,
+          size: file.size,
+          type: file.type,
+        })),
+      })
+      .select()
+      .single();
 
-      // التواريخ والحالة
-      date: new Date().toLocaleDateString('en-CA'),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      status: 'new',
+    if (insertError) {
+      throw insertError;
+    }
 
-      // الردود والتقييم
-      responses: [],
-      rating: null,
-      ratingSubmitted: false,
-      ratedAt: null,
+    console.log('Ticket created:', newTicket);
 
-      // المرفقات
-      attachments: attachments.map((file) => ({
-        name: file.name,
-        size: file.size,
-        type: file.type,
-      })),
-
-      // بيانات الإسناد
-      assignedEmployeeId: 'EMP001',
-      assignedEmployeeName: 'موظف الدعم الفني',
-
-      // بيانات العميل
-      createdBy: customerUsername,
-      customerUsername,
-      customerEmail,
-    };
-
-    const updatedTickets = [newTicket, ...existingTickets];
-
-    localStorage.setItem(
-      'tickets',
-      JSON.stringify(updatedTickets)
-    );
-
-    // تحديث الصفحات المفتوحة في نفس المتصفح
-    window.dispatchEvent(new Event('ticketsUpdated'));
-
-    setError('');
     setSuccessMessage('تم إرسال التذكرة بنجاح');
 
     resetForm();
@@ -224,9 +193,12 @@ function CreateTicket() {
       behavior: 'smooth',
     });
 
-  } catch (storageError) {
-    console.error('Ticket storage error:', storageError);
-    setError('تعذر حفظ التذكرة، يرجى المحاولة مرة أخرى');
+  } catch (error) {
+    console.error('Ticket creation error:', error);
+
+    setError(
+      error.message || 'تعذر إرسال التذكرة، يرجى المحاولة مرة أخرى'
+    );
   }
 };
 

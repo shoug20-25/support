@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   FaArrowRight,
@@ -13,6 +13,7 @@ import {
 } from 'react-icons/fa';
 
 import styles from './EmployeeTicketDetails.module.css';
+import { supabase } from '../lib/supabaseClient';
 
 function EmployeeTicketDetails() {
   const { id } = useParams();
@@ -22,13 +23,11 @@ function EmployeeTicketDetails() {
   const [reply, setReply] = useState('');
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
-  const employeeName =
-    localStorage.getItem('employeeUsername') ||
-    localStorage.getItem('username') ||
-    'موظف الدعم الفني';
-
-  const employeeId = localStorage.getItem('employeeId');
+  const [employeeId, setEmployeeId] = useState(null);
+  const [employeeName, setEmployeeName] = useState('موظف الدعم الفني');
 
   const statusLabels = {
     new: 'جديدة',
@@ -43,66 +42,151 @@ function EmployeeTicketDetails() {
     low: 'منخفضة',
   };
 
-  // تحميل بيانات التذكرة
-  const loadTicket = () => {
-    const savedTickets = JSON.parse(
-      localStorage.getItem('tickets') || '[]'
-    );
+  // جلب بيانات التذكرة والردود والتقييم
+  const loadTicket = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError('');
 
-    const foundTicket = savedTickets.find(
-      (item) => String(item.id) === String(id)
-    );
+      // التحقق من المستخدم الحالي
+      const { data: authData, error: authError } =
+        await supabase.auth.getUser();
 
-    // التأكد من أن التذكرة مرتبطة بالموظف الحالي
-    const isAssignedToEmployee =
-      String(foundTicket?.assignedEmployeeId) === String(employeeId);
+      if (authError || !authData.user) {
+        throw new Error('يرجى تسجيل الدخول مجددًا');
+      }
 
-    const isHandledByEmployee =
-      String(foundTicket?.handledByEmployeeId) === String(employeeId);
+      const currentEmployeeId = authData.user.id;
+      setEmployeeId(currentEmployeeId);
 
-    setTicket(
-      isAssignedToEmployee || isHandledByEmployee
-        ? foundTicket
-        : null
-    );
-  };
+      // جلب بيانات الموظف
+      const { data: employeeProfile } = await supabase
+        .from('profiles')
+        .select('full_name, username')
+        .eq('id', currentEmployeeId)
+        .maybeSingle();
+
+      setEmployeeName(
+        employeeProfile?.full_name ||
+        employeeProfile?.username ||
+        'موظف الدعم الفني'
+      );
+
+      // جلب التذكرة
+      const { data: ticketData, error: ticketError } = await supabase
+        .from('tickets')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle();
+
+      if (ticketError) throw ticketError;
+
+      if (!ticketData) {
+        throw new Error('التذكرة غير موجودة أو لا تملك صلاحية الوصول إليها');
+      }
+
+      // التأكد من أن التذكرة مسندة للموظف أو تمت معالجتها بواسطته
+      const isAssigned =
+        ticketData.assigned_employee_id === currentEmployeeId;
+
+      const isHandled =
+        ticketData.handled_by_employee_id === currentEmployeeId;
+
+      if (!isAssigned && !isHandled) {
+        throw new Error('هذه التذكرة غير مسندة إليك');
+      }
+
+      // جلب الردود
+      const { data: responsesData, error: responsesError } =
+        await supabase
+          .from('responses')
+          .select('*')
+          .eq('ticket_id', id)
+          .order('created_at', { ascending: true });
+
+      if (responsesError) throw responsesError;
+
+      // جلب تقييم العميل
+      const { data: ratingData, error: ratingError } = await supabase
+        .from('ticket_ratings')
+        .select('rating, created_at')
+        .eq('ticket_id', id)
+        .maybeSingle();
+
+      // قد لا تسمح سياسة RLS الحالية للموظف بقراءة التقييم.
+      if (ratingError) {
+        console.warn('Could not load ticket rating:', ratingError.message);
+      }
+
+      // جلب بيانات العميل
+      const { data: customerProfile } = await supabase
+        .from('profiles')
+        .select('full_name, username, phone')
+        .eq('id', ticketData.customer_id)
+        .maybeSingle();
+
+      // تجهيز الردود للعرض
+      const formattedResponses = (responsesData || []).map((response) => ({
+        id: response.id,
+        message: response.message,
+        sender:
+          response.author_id === currentEmployeeId
+            ? employeeName
+            : 'العميل',
+        senderRole:
+          response.author_id === currentEmployeeId
+            ? 'employee'
+            : 'customer',
+        createdAt: response.created_at,
+      }));
+
+      // تجهيز بيانات التذكرة للواجهة
+      setTicket({
+        ...ticketData,
+        assignedEmployeeId: ticketData.assigned_employee_id,
+        handledByEmployeeId: ticketData.handled_by_employee_id,
+        title: ticketData.title,
+        content: ticketData.content,
+        system: ticketData.system,
+        department: ticketData.department,
+        priority: ticketData.priority,
+        status: ticketData.status,
+        date: ticketData.created_at
+          ? new Date(ticketData.created_at).toLocaleDateString('en-CA')
+          : 'غير متوفر',
+        createdAt: ticketData.created_at,
+        startedAt: ticketData.started_at,
+        resolvedAt: ticketData.resolved_at,
+        attachments: ticketData.attachments || [],
+        responses: formattedResponses,
+        rating: ratingData?.rating || null,
+        ratingSubmitted: Boolean(ratingData?.rating),
+        customerName:
+          customerProfile?.full_name ||
+          customerProfile?.username ||
+          'العميل',
+        customerEmail: '',
+        customerPhone: customerProfile?.phone || '',
+      });
+    } catch (err) {
+      console.error('Loading ticket error:', err);
+      setLoadError(err.message || 'حدث خطأ أثناء تحميل التذكرة');
+      setTicket(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [id, employeeName]);
 
   useEffect(() => {
     loadTicket();
-
-    window.addEventListener('storage', loadTicket);
-    window.addEventListener('ticketsUpdated', loadTicket);
-
-    return () => {
-      window.removeEventListener('storage', loadTicket);
-      window.removeEventListener('ticketsUpdated', loadTicket);
-    };
-  }, [id, employeeId]);
-
-  // تحديث بيانات التذكرة
-  const updateTicket = (updatedTicket) => {
-    const savedTickets = JSON.parse(
-      localStorage.getItem('tickets') || '[]'
-    );
-
-    const updatedTickets = savedTickets.map((item) =>
-      String(item.id) === String(id) ? updatedTicket : item
-    );
-
-    localStorage.setItem('tickets', JSON.stringify(updatedTickets));
-
-    window.dispatchEvent(new Event('ticketsUpdated'));
-
-    setTicket(updatedTicket);
-  };
+  }, [loadTicket]);
 
   // تغيير حالة التذكرة
-  const handleStatusChange = (event) => {
-    if (!ticket) return;
+  const handleStatusChange = async (event) => {
+    if (!ticket || !employeeId) return;
 
     const newStatus = event.target.value;
 
-    // السماح بالانتقال بين الحالات وفق تسلسل العمل
     const allowedTransitions = {
       new: ['inProgress'],
       inProgress: ['resolved'],
@@ -112,32 +196,44 @@ function EmployeeTicketDetails() {
       return;
     }
 
-    const now = new Date().toISOString();
+    try {
+      setError('');
+      setSuccessMessage('');
 
-    const updatedTicket = {
-      ...ticket,
-      status: newStatus,
-      updatedAt: now,
+      const now = new Date().toISOString();
 
-      ...(newStatus === 'inProgress' && {
-        startedAt: ticket.startedAt || now,
-      }),
+      const updates = {
+        status: newStatus,
+        updated_at: now,
+      };
 
-      ...(newStatus === 'resolved' && {
-        resolvedAt: now,
-        handledByEmployeeId: employeeId,
-        handledByEmployeeName: employeeName,
-      }),
-    };
+      if (newStatus === 'inProgress') {
+        updates.started_at = ticket.startedAt || now;
+      }
 
-    updateTicket(updatedTicket);
+      if (newStatus === 'resolved') {
+        updates.resolved_at = now;
+        updates.handled_by_employee_id = employeeId;
+      }
 
-    setError('');
-    setSuccessMessage('تم تحديث حالة التذكرة بنجاح');
+      const { error: updateError } = await supabase
+        .from('tickets')
+        .update(updates)
+        .eq('id', id)
+        .eq('assigned_employee_id', employeeId);
+
+      if (updateError) throw updateError;
+
+      setSuccessMessage('تم تحديث حالة التذكرة بنجاح');
+      await loadTicket();
+    } catch (err) {
+      console.error('Updating ticket status error:', err);
+      setError(err.message || 'تعذر تحديث حالة التذكرة');
+    }
   };
 
   // إرسال رد الموظف
-  const handleReply = (event) => {
+  const handleReply = async (event) => {
     event.preventDefault();
 
     if (!reply.trim()) {
@@ -150,27 +246,28 @@ function EmployeeTicketDetails() {
       return;
     }
 
-    const now = new Date().toISOString();
+    try {
+      setError('');
+      setSuccessMessage('');
 
-    const newResponse = {
-      id: Date.now(),
-      message: reply.trim(),
-      sender: employeeName,
-      senderRole: 'employee',
-      createdAt: now,
-    };
+      const { error: insertError } = await supabase
+        .from('responses')
+        .insert({
+          ticket_id: id,
+          author_id: employeeId,
+          message: reply.trim(),
+        });
 
-    const updatedTicket = {
-      ...ticket,
-      responses: [...(ticket.responses || []), newResponse],
-      updatedAt: now,
-    };
+      if (insertError) throw insertError;
 
-    updateTicket(updatedTicket);
+      setReply('');
+      setSuccessMessage('تم إرسال الرد بنجاح');
 
-    setReply('');
-    setError('');
-    setSuccessMessage('تم إرسال الرد بنجاح');
+      await loadTicket();
+    } catch (err) {
+      console.error('Sending reply error:', err);
+      setError(err.message || 'تعذر إرسال الرد');
+    }
   };
 
   // تنسيق التاريخ
@@ -183,11 +280,23 @@ function EmployeeTicketDetails() {
     });
   };
 
+  // حالة التحميل
+  if (loading) {
+    return (
+      <main className={styles.page} dir="rtl">
+        <div className={styles.notFound}>
+          جارٍ تحميل بيانات التذكرة...
+        </div>
+      </main>
+    );
+  }
+
+  // حالة الخطأ أو عدم العثور على التذكرة
   if (!ticket) {
     return (
       <main className={styles.page} dir="rtl">
         <div className={styles.notFound}>
-          <h2>التذكرة غير موجودة أو غير مسندة إليك</h2>
+          <h2>{loadError || 'التذكرة غير موجودة'}</h2>
 
           <button onClick={() => navigate('/employee/tickets')}>
             العودة إلى التذاكر المسندة
@@ -205,7 +314,6 @@ function EmployeeTicketDetails() {
   const canChangeStatus =
     ticket.status === 'new' || ticket.status === 'inProgress';
 
-  // تحديد صفحة العودة حسب حالة التذكرة
   const isClosed = ticket.status === 'closed';
 
   return (
@@ -241,6 +349,12 @@ function EmployeeTicketDetails() {
       {successMessage && (
         <div className={styles.card} role="status">
           {successMessage}
+        </div>
+      )}
+
+      {error && (
+        <div className={styles.card} role="alert">
+          {error}
         </div>
       )}
 
@@ -318,10 +432,6 @@ function EmployeeTicketDetails() {
                   value={reply}
                   onChange={(event) => setReply(event.target.value)}
                 />
-
-                {error && (
-                  <p className={styles.error}>{error}</p>
-                )}
 
                 <button type="submit">
                   <FaPaperPlane />
@@ -422,16 +532,10 @@ function EmployeeTicketDetails() {
               </div>
 
               <div>
-                <strong>
-                  {ticket.customerName ||
-                    ticket.customerUsername ||
-                    ticket.createdBy ||
-                    'بيانات العميل'}
-                </strong>
+                <strong>{ticket.customerName}</strong>
 
                 <span>
-                  {ticket.customerEmail ||
-                    'غير متوفرة'}
+                  {ticket.customerPhone || 'بيانات التواصل غير متوفرة'}
                 </span>
               </div>
             </div>

@@ -2,38 +2,84 @@ import { useEffect, useState } from 'react';
 import { FaSearch, FaTicketAlt } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import styles from './EmployeeAllTickets.module.css';
+import { supabase } from '../lib/supabaseClient';
 
 function EmployeeAllTickets() {
   const [tickets, setTickets] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  const employeeId = localStorage.getItem('employeeId');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    const loadTickets = () => {
-      const savedTickets = JSON.parse(
-        localStorage.getItem('tickets') || '[]'
-      );
+    let isMounted = true;
 
-      setTickets(savedTickets);
+    const loadTickets = async () => {
+      try {
+        setLoading(true);
+        setLoadError('');
+
+        // التحقق من الموظف المسجل
+        const { data: authData, error: authError } =
+          await supabase.auth.getUser();
+
+        if (authError || !authData.user) {
+          throw new Error('يرجى تسجيل الدخول مجددًا');
+        }
+
+        // جلب التذاكر المغلقة التي عالجها الموظف
+        const { data, error } = await supabase
+          .from('tickets')
+          .select('*')
+          .eq('handled_by_employee_id', authData.user.id)
+          .eq('status', 'closed')
+          .order('closed_at', { ascending: false });
+
+        if (error) throw error;
+
+        if (isMounted) {
+          const formattedTickets = (data || []).map((ticket) => ({
+            ...ticket,
+            handledByEmployeeId: ticket.handled_by_employee_id,
+            title: ticket.title,
+            system: ticket.system,
+            priority: ticket.priority,
+            date: ticket.created_at
+              ? new Date(ticket.created_at).toLocaleDateString('en-CA')
+              : 'غير محدد',
+            updatedAt: ticket.closed_at,
+          }));
+
+          setTickets(formattedTickets);
+        }
+
+      } catch (error) {
+        console.error('Loading employee all tickets error:', error);
+
+        if (isMounted) {
+          setLoadError(
+            error.message || 'حدث خطأ أثناء تحميل التذاكر'
+          );
+        }
+
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
     };
 
     loadTickets();
 
-    window.addEventListener('storage', loadTickets);
-    window.addEventListener('ticketsUpdated', loadTickets);
-
     return () => {
-      window.removeEventListener('storage', loadTickets);
-      window.removeEventListener('ticketsUpdated', loadTickets);
+      isMounted = false;
     };
   }, []);
 
-  // التذاكر المغلقة التي تمت معالجتها من قِبل الموظف
+  // التذاكر المغلقة التي عالجها الموظف
   const employeeTickets = tickets.filter(
     (ticket) =>
-      String(ticket.handledByEmployeeId) === String(employeeId) &&
       ticket.status === 'closed'
   );
 
@@ -63,10 +109,13 @@ function EmployeeAllTickets() {
 
   return (
     <main className={styles.page} dir="rtl">
+
       <div className={styles.header}>
         <div>
           <h1>جميع التذاكر</h1>
-          <p>سجل التذاكر التي تمت معالجتها وإغلاقها من قِبل العملاء.</p>
+          <p>
+            سجل التذاكر التي تمت معالجتها وإغلاقها من قِبل العملاء.
+          </p>
         </div>
 
         <span className={styles.count}>
@@ -75,7 +124,9 @@ function EmployeeAllTickets() {
       </div>
 
       <section className={styles.card}>
+
         <div className={styles.filters}>
+
           <div className={styles.searchBox}>
             <FaSearch />
 
@@ -94,11 +145,24 @@ function EmployeeAllTickets() {
             <option value="all">جميع الحالات</option>
             <option value="closed">مغلقة</option>
           </select>
+
         </div>
 
-        {filteredTickets.length > 0 ? (
+        {loading ? (
+          <div className={styles.empty}>
+            جارٍ تحميل التذاكر...
+          </div>
+
+        ) : loadError ? (
+          <div className={styles.empty}>
+            {loadError}
+          </div>
+
+        ) : filteredTickets.length > 0 ? (
+
           <div className={styles.tableWrapper}>
             <table>
+
               <thead>
                 <tr>
                   <th>رقم التذكرة</th>
@@ -114,8 +178,11 @@ function EmployeeAllTickets() {
               <tbody>
                 {filteredTickets.map((ticket) => (
                   <tr key={ticket.id}>
+
                     <td>#{ticket.id}</td>
+
                     <td>{ticket.title}</td>
+
                     <td>{ticket.system || 'غير محدد'}</td>
 
                     <td>
@@ -123,7 +190,9 @@ function EmployeeAllTickets() {
                     </td>
 
                     <td>
-                      <span className={`${styles.status} ${styles.closed}`}>
+                      <span
+                        className={`${styles.status} ${styles.closed}`}
+                      >
                         {statusLabels[ticket.status]}
                       </span>
                     </td>
@@ -131,7 +200,7 @@ function EmployeeAllTickets() {
                     <td>
                       {ticket.updatedAt
                         ? new Date(ticket.updatedAt).toLocaleDateString('ar-SA')
-                        : ticket.date || 'غير محدد'}
+                        : ticket.date}
                     </td>
 
                     <td>
@@ -142,11 +211,14 @@ function EmployeeAllTickets() {
                         عرض التفاصيل
                       </Link>
                     </td>
+
                   </tr>
                 ))}
               </tbody>
+
             </table>
           </div>
+
         ) : (
           <div className={styles.empty}>
             <FaTicketAlt />
@@ -164,6 +236,7 @@ function EmployeeAllTickets() {
             </p>
           </div>
         )}
+
       </section>
     </main>
   );

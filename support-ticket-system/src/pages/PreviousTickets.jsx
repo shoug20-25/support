@@ -7,84 +7,91 @@ import {
 } from 'react-icons/fa';
 
 import styles from './PreviousTickets.module.css';
-
-// التذاكر التجريبية الموجودة مسبقًا
-const sampleTickets = [
-  {
-    id: 128,
-    title: 'تعديل بيانات الحساب',
-    system: 'نظام ماتركس',
-    department: 'الدعم الفني',
-    date: '2026-11-02',
-    status: 'processing',
-  },
-  {
-    id: 125,
-    title: 'الدخول للنظام لا يعمل',
-    system: 'نظام أطلس',
-    department: 'الدعم الفني',
-    date: '2026-10-28',
-    status: 'completed',
-  },
-  {
-    id: 100,
-    title: 'مشكلة في رفع الملفات',
-    system: 'نظام ماتركس',
-    department: 'الدعم الفني',
-    date: '2026-10-20',
-    status: 'completed',
-  },
-  {
-    id: 96,
-    title: 'طلب تحديث بيانات الاشتراك',
-    system: 'نظام رزنامة',
-    department: 'الحسابات',
-    date: '2026-10-15',
-    status: 'rejected',
-  },
-  {
-    id: 82,
-    title: 'استفسار عن صلاحيات المستخدم',
-    system: 'نظام أطلس',
-    department: 'الدعم الفني',
-    date: '2026-10-10',
-    status: 'new',
-  },
-];
+import { supabase } from '../lib/supabaseClient';
 
 const statusLabels = {
   new: 'جديدة',
-  processing: 'قيد المعالجة',
-  completed: 'تمت المعالجة',
-  rejected: 'مرفوضة',
+  inProgress: 'قيد المعالجة',
+  resolved: 'تمت المعالجة',
+  closed: 'مغلقة',
 };
 
-function Tickets() {
+function PreviousTickets() {
   const navigate = useNavigate();
 
   const [search, setSearch] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
-  const [tickets, setTickets] = useState(sampleTickets);
+  const [tickets, setTickets] = useState([]);
 
-  // جلب التذاكر المحفوظة
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+
+  // جلب تذاكر العميل من Supabase
   useEffect(() => {
-    try {
-      const savedTickets = JSON.parse(
-        localStorage.getItem('tickets') || '[]'
-      );
+    let isMounted = true;
 
-      setTickets([...savedTickets, ...sampleTickets]);
-    } catch (error) {
-      console.error('Error loading tickets:', error);
-      setTickets(sampleTickets);
-    }
+    const loadTickets = async () => {
+      try {
+        setLoading(true);
+        setLoadError('');
+
+        // التحقق من المستخدم الحالي
+        const { data: authData, error: authError } =
+          await supabase.auth.getUser();
+
+        if (authError || !authData.user) {
+          throw new Error('يرجى تسجيل الدخول مجددًا');
+        }
+
+        // جلب التذاكر الخاصة بالعميل فقط
+        const { data, error } = await supabase
+          .from('tickets')
+          .select('*')
+          .eq('customer_id', authData.user.id)
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        if (isMounted) {
+          const formattedTickets = (data || []).map((ticket) => ({
+            ...ticket,
+            date: ticket.created_at
+              ? new Date(ticket.created_at).toLocaleDateString('en-CA')
+              : 'غير متوفر',
+          }));
+
+          setTickets(formattedTickets);
+        }
+      } catch (error) {
+        console.error('Loading customer tickets error:', error);
+
+        if (isMounted) {
+          setLoadError(
+            error.message || 'حدث خطأ أثناء تحميل التذاكر'
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadTickets();
+
+    return () => {
+      isMounted = false;
+    };
   }, []);
 
+  // التصفية والبحث
   const filteredTickets = tickets.filter((ticket) => {
+    const searchValue = search.trim().toLowerCase();
+
     const matchesSearch =
-      ticket.title.includes(search) ||
-      ticket.id.toString().includes(search) ||
-      ticket.system.includes(search);
+      String(ticket.id).includes(searchValue) ||
+      ticket.title?.toLowerCase().includes(searchValue) ||
+      ticket.system?.toLowerCase().includes(searchValue);
 
     const matchesStatus =
       selectedStatus === 'all' ||
@@ -92,6 +99,17 @@ function Tickets() {
 
     return matchesSearch && matchesStatus;
   });
+
+  // إحصائيات التذاكر
+  const inProgressCount = tickets.filter(
+    (ticket) => ticket.status === 'inProgress'
+  ).length;
+
+  const resolvedCount = tickets.filter(
+    (ticket) =>
+      ticket.status === 'resolved' ||
+      ticket.status === 'closed'
+  ).length;
 
   return (
     <div className={styles.ticketsPage} dir="rtl">
@@ -113,33 +131,28 @@ function Tickets() {
       </div>
 
       <div className={styles.statsCards}>
+
         <div className={styles.statCard}>
-          <span>إجمالي التذاكر 🎫 </span>
+          <span>إجمالي التذاكر 🎫</span>
           <h2>{tickets.length}</h2>
         </div>
 
         <div className={styles.statCard}>
-          <span>قيد المعالجة 🔄 </span>
-          <h2>
-            {tickets.filter(
-              (ticket) => ticket.status === 'processing'
-            ).length}
-          </h2>
+          <span>قيد المعالجة 🔄</span>
+          <h2>{inProgressCount}</h2>
         </div>
 
         <div className={styles.statCard}>
-          <span>تمت المعالجة ✅ </span>
-          <h2>
-            {tickets.filter(
-              (ticket) => ticket.status === 'completed'
-            ).length}
-          </h2>
+          <span>تمت المعالجة ✅</span>
+          <h2>{resolvedCount}</h2>
         </div>
+
       </div>
 
       <section className={styles.ticketsContainer}>
 
         <div className={styles.filters}>
+
           <div className={styles.searchBox}>
             <FaSearch />
 
@@ -153,74 +166,101 @@ function Tickets() {
 
           <select
             value={selectedStatus}
-            onChange={(event) => setSelectedStatus(event.target.value)}
+            onChange={(event) =>
+              setSelectedStatus(event.target.value)
+            }
             aria-label="فلترة حسب حالة التذكرة"
           >
             <option value="all">جميع الحالات</option>
             <option value="new">جديدة</option>
-            <option value="processing">قيد المعالجة</option>
-            <option value="completed">تمت المعالجة</option>
-            <option value="rejected">مرفوضة</option>
+            <option value="inProgress">قيد المعالجة</option>
+            <option value="resolved">تمت المعالجة</option>
+            <option value="closed">مغلقة</option>
           </select>
+
         </div>
 
         <div className={styles.tableContainer}>
-          <table className={styles.ticketsTable}>
-            <thead>
-              <tr>
-                <th>رقم التذكرة</th>
-                <th>عنوان التذكرة</th>
-                <th>النظام</th>
-                <th>تاريخ الإنشاء</th>
-                <th>الحالة</th>
-                <th>التفاصيل</th>
-              </tr>
-            </thead>
 
-            <tbody>
-              {filteredTickets.map((ticket) => (
-                <tr key={ticket.id}>
-                  <td>#{ticket.id}</td>
-
-                  <td>
-                    <div className={styles.ticketTitle}>
-                      <FaTicketAlt />
-                      <span>{ticket.title}</span>
-                    </div>
-                  </td>
-
-                  <td>{ticket.system}</td>
-
-                  <td>{ticket.date}</td>
-
-                  <td>
-                    <span
-                      className={`${styles.statusBadge} ${
-                        styles[ticket.status]
-                      }`}
-                    >
-                      {statusLabels[ticket.status]}
-                    </span>
-                  </td>
-
-                  <td>
-                    <button
-                      type="button"
-                      onClick={() => navigate(`/tickets/${ticket.id}`)}
-                    >
-                      معاينة
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          {filteredTickets.length === 0 && (
+          {loading ? (
             <div className={styles.emptyState}>
-              لا توجد تذاكر مطابقة للبحث
+              جارٍ تحميل التذاكر...
             </div>
+
+          ) : loadError ? (
+            <div className={styles.emptyState}>
+              {loadError}
+            </div>
+
+          ) : (
+            <>
+              <table className={styles.ticketsTable}>
+
+                <thead>
+                  <tr>
+                    <th>رقم التذكرة</th>
+                    <th>عنوان التذكرة</th>
+                    <th>النظام</th>
+                    <th>تاريخ الإنشاء</th>
+                    <th>الحالة</th>
+                    <th>التفاصيل</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {filteredTickets.map((ticket) => (
+                    <tr key={ticket.id}>
+
+                      <td>#{ticket.id}</td>
+
+                      <td>
+                        <div className={styles.ticketTitle}>
+                          <FaTicketAlt />
+                          <span>{ticket.title}</span>
+                        </div>
+                      </td>
+
+                      <td>{ticket.system || 'غير محدد'}</td>
+
+                      <td>{ticket.date}</td>
+
+                      <td>
+                        <span
+                          className={`${styles.statusBadge} ${
+                            styles[ticket.status]
+                          }`}
+                        >
+                          {statusLabels[ticket.status] || 'غير محددة'}
+                        </span>
+                      </td>
+
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(`/tickets/${ticket.id}`)
+                          }
+                        >
+                          معاينة
+                        </button>
+                      </td>
+
+                    </tr>
+                  ))}
+                </tbody>
+
+              </table>
+
+              {filteredTickets.length === 0 && (
+                <div className={styles.emptyState}>
+                  {tickets.length === 0
+                    ? 'لا توجد تذاكر سابقة حتى الآن'
+                    : 'لا توجد تذاكر مطابقة للبحث'}
+                </div>
+              )}
+            </>
           )}
+
         </div>
 
       </section>
@@ -228,4 +268,4 @@ function Tickets() {
   );
 }
 
-export default Tickets;
+export default PreviousTickets;

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import {
@@ -9,17 +9,13 @@ import {
 } from 'react-icons/fa';
 
 import styles from './TicketDetails.module.css';
+import { supabase } from '../lib/supabaseClient';
 
 const statusLabels = {
   new: 'جديدة',
   inProgress: 'قيد المعالجة',
   resolved: 'تمت المعالجة',
   closed: 'مغلقة',
-
-  // الحالات القديمة
-  processing: 'قيد المعالجة',
-  completed: 'تمت المعالجة',
-  rejected: 'مرفوضة',
 };
 
 function TicketDetails() {
@@ -29,101 +25,177 @@ function TicketDetails() {
   const [ticket, setTicket] = useState(null);
   const [rating, setRating] = useState(0);
   const [hoverRating, setHoverRating] = useState(0);
+
   const [ratingError, setRatingError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-  // تحميل بيانات التذكرة وتحديثها
-  useEffect(() => {
-    const loadTicket = () => {
-      try {
-        const savedTickets = JSON.parse(
-          localStorage.getItem('tickets') || '[]'
-        );
+  // جلب تفاصيل التذكرة من Supabase
+  const loadTicket = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError('');
 
-        const foundTicket = savedTickets.find(
-          (item) => String(item.id) === String(id)
-        );
+      // التحقق من المستخدم الحالي
+      const { data: authData, error: authError } =
+        await supabase.auth.getUser();
 
-        setTicket(foundTicket || null);
-      } catch (error) {
-        console.error('Error loading ticket:', error);
-        setTicket(null);
+      if (authError || !authData.user) {
+        throw new Error('يرجى تسجيل الدخول مجددًا');
       }
-    };
 
-    loadTicket();
+      const customerId = authData.user.id;
 
-    // تحديث عند تغيير البيانات من تبويب آخر
-    window.addEventListener('storage', loadTicket);
+      // جلب التذكرة الخاصة بالعميل
+      const { data: ticketData, error: ticketError } =
+        await supabase
+          .from('tickets')
+          .select('*')
+          .eq('id', id)
+          .eq('customer_id', customerId)
+          .maybeSingle();
 
-    // تحديث عند تغيير البيانات من نفس التبويب
-    window.addEventListener('ticketsUpdated', loadTicket);
+      if (ticketError) throw ticketError;
 
-    return () => {
-      window.removeEventListener('storage', loadTicket);
-      window.removeEventListener('ticketsUpdated', loadTicket);
-    };
+      if (!ticketData) {
+        throw new Error('لم يتم العثور على بيانات هذه التذكرة');
+      }
+
+      // جلب الردود
+      const { data: responsesData, error: responsesError } =
+        await supabase
+          .from('responses')
+          .select('*')
+          .eq('ticket_id', id)
+          .order('created_at', { ascending: true });
+
+      if (responsesError) throw responsesError;
+
+      // جلب تقييم العميل إن وجد
+      const { data: ratingData, error: ratingFetchError } =
+        await supabase
+          .from('ticket_ratings')
+          .select('rating, created_at')
+          .eq('ticket_id', id)
+          .maybeSingle();
+
+      if (ratingFetchError) throw ratingFetchError;
+
+      // تجهيز الردود
+      const formattedResponses = (responsesData || []).map(
+        (response) => ({
+          id: response.id,
+          message: response.message,
+          sender: 'موظف الدعم الفني',
+          senderRole:
+            response.author_id === customerId
+              ? 'customer'
+              : 'employee',
+          createdAt: response.created_at,
+        })
+      );
+
+      // تجهيز بيانات التذكرة
+      const formattedTicket = {
+        ...ticketData,
+
+        date: ticketData.created_at
+          ? new Date(ticketData.created_at).toLocaleDateString('en-CA')
+          : 'غير متوفر',
+
+        priorityLabel: ticketData.priority_label || '',
+
+        attachments: ticketData.attachments || [],
+
+        responses: formattedResponses,
+
+        rating: ratingData?.rating || null,
+
+        ratingSubmitted: Boolean(ratingData),
+
+        ratedAt: ratingData?.created_at || null,
+      };
+
+      setTicket(formattedTicket);
+
+    } catch (error) {
+      console.error('Loading ticket error:', error);
+
+      setLoadError(
+        error.message || 'حدث خطأ أثناء تحميل التذكرة'
+      );
+
+      setTicket(null);
+
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
 
-  // إرسال تقييم العميل وإغلاق التذكرة
-  const handleRatingSubmit = () => {
-    if (!ticket || rating === 0 || ticket.ratingSubmitted) {
+  useEffect(() => {
+    loadTicket();
+  }, [loadTicket]);
+
+  // إرسال تقييم العميل
+  const handleRatingSubmit = async () => {
+    if (!ticket || rating === 0 || submitting) {
       return;
     }
 
-    const canRate =
-      ticket.status === 'resolved' ||
-      ticket.status === 'completed';
+    if (ticket.ratingSubmitted) {
+      return;
+    }
 
-    if (!canRate) {
-      setRatingError('لا يمكن تقييم التذكرة في حالتها الحالية');
+    if (ticket.status !== 'resolved') {
+      setRatingError(
+        'لا يمكن تقييم التذكرة إلا بعد اكتمال معالجتها'
+      );
       return;
     }
 
     try {
-      const savedTickets = JSON.parse(
-        localStorage.getItem('tickets') || '[]'
-      );
-
-      const currentTicket = savedTickets.find(
-        (item) => String(item.id) === String(id)
-      );
-
-      if (!currentTicket || currentTicket.ratingSubmitted) {
-        setTicket(currentTicket || null);
-        return;
-      }
-
-      const now = new Date().toISOString();
-
-      const updatedTicket = {
-        ...currentTicket,
-        rating,
-        ratingSubmitted: true,
-        ratedAt: now,
-        status: 'closed',
-        updatedAt: now,
-      };
-
-      const updatedTickets = savedTickets.map((item) =>
-        String(item.id) === String(id)
-          ? updatedTicket
-          : item
-      );
-
-      localStorage.setItem(
-        'tickets',
-        JSON.stringify(updatedTickets)
-      );
-
-      setTicket(updatedTicket);
+      setSubmitting(true);
       setRatingError('');
 
-      // تحديث بقية صفحات النظام بعد نجاح الحفظ
-      window.dispatchEvent(new Event('ticketsUpdated'));
+      // التحقق من المستخدم
+      const { data: authData, error: authError } =
+        await supabase.auth.getUser();
+
+      if (authError || !authData.user) {
+        throw new Error('يرجى تسجيل الدخول مجددًا');
+      }
+
+      // حفظ التقييم
+      const { error: insertError } = await supabase
+        .from('ticket_ratings')
+        .insert({
+          ticket_id: ticket.id,
+          customer_id: authData.user.id,
+          rating: rating,
+        });
+
+      if (insertError) {
+        throw insertError;
+      }
+
+      // قاعدة البيانات تغلق التذكرة تلقائيًا
+      // بعد نجاح إضافة التقييم من خلال Trigger
+
+      setRatingError('');
+
+      // إعادة تحميل البيانات للتأكد من الإغلاق
+      await loadTicket();
 
     } catch (error) {
-      console.error('Error submitting rating:', error);
-      setRatingError('تعذر إرسال التقييم، يرجى المحاولة مرة أخرى');
+      console.error('Submitting rating error:', error);
+
+      setRatingError(
+        error.message || 'تعذر إرسال التقييم، يرجى المحاولة مرة أخرى'
+      );
+
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -143,9 +215,22 @@ function TicketDetails() {
     });
   };
 
+  // حالة التحميل
+  if (loading) {
+    return (
+      <div className={styles.ticketDetails} dir="rtl">
+        <section className={styles.contentCard}>
+          <p>جارٍ تحميل بيانات التذكرة...</p>
+        </section>
+      </div>
+    );
+  }
+
+  // حالة عدم العثور على التذكرة
   if (!ticket) {
     return (
       <div className={styles.ticketDetails} dir="rtl">
+
         <button
           type="button"
           className={styles.backButton}
@@ -157,8 +242,11 @@ function TicketDetails() {
 
         <section className={styles.contentCard}>
           <h3>التذكرة غير موجودة</h3>
-          <p>لم يتم العثور على بيانات هذه التذكرة.</p>
+          <p>
+            {loadError || 'لم يتم العثور على بيانات هذه التذكرة.'}
+          </p>
         </section>
+
       </div>
     );
   }
@@ -166,25 +254,8 @@ function TicketDetails() {
   const attachments = ticket.attachments || [];
   const responses = ticket.responses || [];
 
-  // دعم الردود القديمة
-  const allResponses = [
-    ...(ticket.response
-      ? [
-          {
-            id: 'old-response',
-            sender: 'موظف الدعم الفني',
-            senderRole: 'employee',
-            message: ticket.response,
-            createdAt: ticket.responseTime,
-          },
-        ]
-      : []),
-    ...responses,
-  ];
-
-  const isResolved =
-    ticket.status === 'resolved' ||
-    ticket.status === 'completed';
+  const isResolved = ticket.status === 'resolved';
+  const isClosed = ticket.status === 'closed';
 
   return (
     <div className={styles.ticketDetails} dir="rtl">
@@ -202,11 +273,13 @@ function TicketDetails() {
       {/* عنوان التذكرة */}
       <div className={styles.ticketHeader}>
         <div className={styles.titleSection}>
+
           <h1>
             #{ticket.id} {ticket.title}
           </h1>
 
           <div className={styles.ticketMeta}>
+
             {ticket.priority && (
               <span className={styles.priority}>
                 <span className={styles.priorityDot}></span>
@@ -217,30 +290,34 @@ function TicketDetails() {
             <span className={styles.statusBadge}>
               {statusLabels[ticket.status] || ticket.status}
             </span>
+
           </div>
         </div>
       </div>
 
       {/* معلومات النظام والقسم */}
       <div className={styles.infoCards}>
+
         <div className={styles.infoCard}>
           <span>النظام</span>
-          <h3>{ticket.system}</h3>
+          <h3>{ticket.system || 'غير محدد'}</h3>
         </div>
 
         <div className={styles.infoCard}>
           <span>القسم المختص</span>
-          <h3>{ticket.department}</h3>
+          <h3>{ticket.department || 'غير محدد'}</h3>
         </div>
 
         <div className={styles.infoCard}>
           <span>تاريخ الإنشاء</span>
           <h3>{ticket.date}</h3>
         </div>
+
       </div>
 
       {/* محتوى التذكرة */}
       <section className={styles.contentCard}>
+
         <h3>عنوان المشكلة</h3>
         <p>{ticket.title}</p>
 
@@ -263,12 +340,15 @@ function TicketDetails() {
             ) : (
               <p>لا توجد مرفقات</p>
             )}
+
           </div>
         </div>
+
       </section>
 
       {/* المحادثة والردود */}
       <section className={styles.responseCard}>
+
         <div className={styles.responseHeader}>
           <div>
             <FaUser />
@@ -276,11 +356,12 @@ function TicketDetails() {
           </div>
         </div>
 
-        {allResponses.length > 0 ? (
+        {responses.length > 0 ? (
+
           <div>
-            {allResponses.map((response, index) => (
+            {responses.map((response) => (
               <div
-                key={response.id || index}
+                key={response.id}
                 style={{
                   padding: '16px',
                   marginTop: '15px',
@@ -291,6 +372,7 @@ function TicketDetails() {
                       : '#F5F5F5',
                 }}
               >
+
                 <div
                   style={{
                     display: 'flex',
@@ -302,8 +384,8 @@ function TicketDetails() {
                 >
                   <strong>
                     {response.senderRole === 'employee'
-                      ? `رد ${response.sender || 'موظف الدعم الفني'}`
-                      : response.sender || 'العميل'}
+                      ? 'رد موظف الدعم الفني'
+                      : 'العميل'}
                   </strong>
 
                   <span>
@@ -312,22 +394,29 @@ function TicketDetails() {
                 </div>
 
                 <p>{response.message}</p>
+
               </div>
             ))}
           </div>
+
         ) : (
           <p>لا توجد ردود حتى الآن.</p>
         )}
+
       </section>
 
       {/* تقييم الخدمة */}
-      {(isResolved || ticket.ratingSubmitted) && (
+      {(isResolved || isClosed) && (
+
         <section className={styles.ratingCard}>
+
           <h3>تقييم الخدمة</h3>
 
           {ticket.ratingSubmitted ? (
+
             <>
               <div className={styles.stars}>
+
                 {[1, 2, 3, 4, 5].map((star) => (
                   <span
                     key={star}
@@ -340,16 +429,26 @@ function TicketDetails() {
                     <FaStar />
                   </span>
                 ))}
+
               </div>
 
               <p>تم إرسال تقييمك بنجاح.</p>
-              <p>حالة التذكرة: مغلقة</p>
+
+              {isClosed && (
+                <p>تم إغلاق التذكرة بعد إرسال التقييم.</p>
+              )}
+
             </>
-          ) : (
+
+          ) : isResolved ? (
+
             <>
-              <p>نرجو تقييم تجربتك مع خدمة الدعم الفني.</p>
+              <p>
+                نرجو تقييم تجربتك مع خدمة الدعم الفني.
+              </p>
 
               <div className={styles.stars}>
+
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
                     key={star}
@@ -370,10 +469,14 @@ function TicketDetails() {
                     <FaStar />
                   </button>
                 ))}
+
               </div>
 
               {ratingError && (
-                <p className={styles.errorMessage} role="alert">
+                <p
+                  className={styles.errorMessage}
+                  role="alert"
+                >
                   {ratingError}
                 </p>
               )}
@@ -382,13 +485,21 @@ function TicketDetails() {
                 type="button"
                 className={styles.submitRating}
                 onClick={handleRatingSubmit}
-                disabled={rating === 0}
+                disabled={rating === 0 || submitting}
               >
-                إرسال التقييم
+                {submitting
+                  ? 'جارٍ إرسال التقييم...'
+                  : 'إرسال التقييم'}
               </button>
+
             </>
+
+          ) : (
+            <p>لا يمكن تقييم التذكرة في حالتها الحالية.</p>
           )}
+
         </section>
+
       )}
 
     </div>

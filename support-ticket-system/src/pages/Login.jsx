@@ -7,26 +7,14 @@ import { zodResolver } from '@hookform/resolvers/zod';
 
 import styles from './Login.module.css';
 import supportLogo from '../assets/support-logo.png';
+import { supabase } from '../lib/supabaseClient';
 
 const loginSchema = z.object({
   username: z
     .string()
     .trim()
-    .min(1, 'يرجى إدخال اسم المستخدم')
-    .superRefine((value, ctx) => {
-      if (!value) return;
-
-      const letters = value.match(/\p{L}/gu) || [];
-      const numbers = value.match(/\p{N}/gu) || [];
-
-      if (letters.length < 3 || numbers.length < 2) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message:
-            'اسم المستخدم يجب أن يحتوي على 3 أحرف على الأقل ورقمين على الأقل',
-        });
-      }
-    }),
+    .min(1, 'يرجى إدخال البريد الإلكتروني')
+    .email('يرجى إدخال بريد إلكتروني صحيح'),
 
   password: z
     .string()
@@ -39,6 +27,7 @@ function Login() {
 
   const [showPassword, setShowPassword] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const {
     register,
@@ -52,74 +41,91 @@ function Login() {
     },
   });
 
-  const onSubmit = (data) => {
-    const username = data.username.trim();
-    const password = data.password;
-
-    let role = 'customer';
-
-    // التحقق من حساب الموظف
-    if (username === 'employee01') {
-      if (password !== '123456') {
-        setLoginError('كلمة المرور غير صحيحة');
-        return;
-      }
-
-      role = 'employee';
-    }
-
-    // التحقق من حساب المدير
-    else if (username === 'admin01') {
-      if (password !== '123456') {
-        setLoginError('كلمة المرور غير صحيحة');
-        return;
-      }
-
-      role = 'admin';
-    }
-
+  const onSubmit = async (data) => {
     setLoginError('');
+    setIsLoading(true);
 
-    // حفظ بيانات الجلسة الحالية
-    localStorage.setItem('username', username);
-    localStorage.setItem('role', role);
+    try {
+      // تسجيل الدخول عبر Supabase Auth
+      const { data: authData, error: authError } =
+        await supabase.auth.signInWithPassword({
+          email: data.username.trim(),
+          password: data.password,
+        });
 
-    // إزالة بيانات الموظف السابقة قبل تحديد الحساب الحالي
-    localStorage.removeItem('employeeId');
+      if (authError) {
+        throw authError;
+      }
 
-    // حفظ بيانات العميل
-    if (role === 'customer') {
-      localStorage.setItem('customerUsername', username);
-      localStorage.setItem('userNumber', 'CUS001');
-      localStorage.setItem('phone', '0500000000');
-      localStorage.setItem('email', 'customer@example.com');
+      const user = authData.user;
 
-      localStorage.removeItem('demoPassword');
-    }
+      // جلب دور المستخدم وبياناته من profiles
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('role, username, full_name, phone')
+        .eq('id', user.id)
+        .single();
 
-    // حفظ بيانات الموظف
-    else if (role === 'employee') {
-      localStorage.setItem('employeeUsername', username);
-      localStorage.setItem('employeeId', 'EMP001');
-    }
+      if (profileError || !profile) {
+        await supabase.auth.signOut();
+        throw new Error('لم يتم العثور على بيانات الحساب');
+      }
 
-    // حفظ بيانات المدير
-    else if (role === 'admin') {
-      localStorage.setItem('adminUsername', username);
-    }
+      const role = profile.role;
+      const displayName =
+        profile.username || user.email.split('@')[0];
 
-    // التوجيه حسب الدور
-    switch (role) {
-      case 'employee':
-        navigate('/employee/dashboard');
-        break;
+      if (!['customer', 'employee', 'admin'].includes(role)) {
+        await supabase.auth.signOut();
+        throw new Error('صلاحية الحساب غير معروفة');
+      }
 
-      case 'admin':
-        navigate('/admin/dashboard');
-        break;
+      // تنظيف بيانات الجلسة القديمة
+      localStorage.removeItem('employeeId');
+      localStorage.removeItem('employeeUsername');
+      localStorage.removeItem('customerUsername');
+      localStorage.removeItem('adminUsername');
 
-      default:
-        navigate('/dashboard');
+      // حفظ بيانات التوافق مع الصفحات الحالية
+      localStorage.setItem('username', displayName);
+      localStorage.setItem('role', role);
+      localStorage.setItem('email', user.email);
+
+      if (role === 'customer') {
+        localStorage.setItem('customerUsername', displayName);
+        localStorage.setItem('phone', profile.phone || '');
+      }
+
+      if (role === 'employee') {
+        localStorage.setItem('employeeUsername', displayName);
+        localStorage.setItem('employeeId', user.id);
+      }
+
+      if (role === 'admin') {
+        localStorage.setItem('adminUsername', displayName);
+      }
+
+      // التوجيه حسب الصلاحية
+      switch (role) {
+        case 'employee':
+          navigate('/employee/dashboard');
+          break;
+
+        case 'admin':
+          navigate('/admin/dashboard');
+          break;
+
+        default:
+          navigate('/dashboard');
+      }
+    } catch (error) {
+      setLoginError(
+        error.message === 'Invalid login credentials'
+          ? 'البريد الإلكتروني أو كلمة المرور غير صحيحة'
+          : error.message || 'حدث خطأ أثناء تسجيل الدخول'
+      );
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -138,14 +144,15 @@ function Login() {
           <div className={styles.formGroup}>
             <label htmlFor="username" className={styles.label}>
               <FaUser />
-              <span>اسم المستخدم</span>
+              <span>البريد الإلكتروني</span>
             </label>
 
             <input
               id="username"
-              type="text"
+              type="email"
               className={styles.input}
               autoComplete="username"
+              placeholder="example@demo.com"
               {...register('username')}
             />
 
@@ -200,8 +207,14 @@ function Login() {
             </p>
           )}
 
-          <button type="submit" className={styles.submitButton}>
-            <span>تسجيل الدخول</span>
+          <button
+            type="submit"
+            className={styles.submitButton}
+            disabled={isLoading}
+          >
+            <span>
+              {isLoading ? 'جارٍ تسجيل الدخول...' : 'تسجيل الدخول'}
+            </span>
             <span className={styles.arrow}>←</span>
           </button>
         </form>

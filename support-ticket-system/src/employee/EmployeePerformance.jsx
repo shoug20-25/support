@@ -8,79 +8,132 @@ import {
 } from 'react-icons/fa';
 
 import styles from './EmployeePerformance.module.css';
+import { supabase } from '../lib/supabaseClient';
 
 function EmployeePerformance() {
   const [tickets, setTickets] = useState([]);
+  const [ratings, setRatings] = useState([]);
 
-  const employeeId = localStorage.getItem('employeeId');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
+  // جلب بيانات الأداء من Supabase
   useEffect(() => {
-    const loadTickets = () => {
-      try {
-        const savedTickets = JSON.parse(
-          localStorage.getItem('tickets') || '[]'
-        );
+    let isMounted = true;
 
-        setTickets(savedTickets);
+    const loadPerformance = async () => {
+      try {
+        setLoading(true);
+        setLoadError('');
+
+        // التحقق من الموظف الحالي
+        const { data: authData, error: authError } =
+          await supabase.auth.getUser();
+
+        if (authError || !authData.user) {
+          throw new Error('يرجى تسجيل الدخول مجددًا');
+        }
+
+        const employeeId = authData.user.id;
+
+        // جلب جميع التذاكر المرتبطة بالموظف
+        const { data: ticketData, error: ticketError } =
+          await supabase
+            .from('tickets')
+            .select(`
+              id,
+              status,
+              assigned_employee_id,
+              handled_by_employee_id,
+              started_at,
+              resolved_at,
+              closed_at
+            `)
+            .or(
+              `assigned_employee_id.eq.${employeeId},handled_by_employee_id.eq.${employeeId}`
+            );
+
+        if (ticketError) throw ticketError;
+
+        const employeeTickets = ticketData || [];
+
+        // جلب تقييمات التذاكر المرتبطة بالموظف
+        let ratingData = [];
+
+        if (employeeTickets.length > 0) {
+          const ticketIds = employeeTickets.map(
+            (ticket) => ticket.id
+          );
+
+          const { data, error } = await supabase
+            .from('ticket_ratings')
+            .select('ticket_id, rating, created_at')
+            .in('ticket_id', ticketIds);
+
+          if (error) throw error;
+
+          ratingData = data || [];
+        }
+
+        if (isMounted) {
+          setTickets(employeeTickets);
+          setRatings(ratingData);
+        }
+
       } catch (error) {
-        console.error('Error loading performance tickets:', error);
-        setTickets([]);
+        console.error('Loading performance error:', error);
+
+        if (isMounted) {
+          setLoadError(
+            error.message || 'حدث خطأ أثناء تحميل بيانات الأداء'
+          );
+        }
+
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
-    loadTickets();
-
-    window.addEventListener('storage', loadTickets);
-    window.addEventListener('ticketsUpdated', loadTickets);
+    loadPerformance();
 
     return () => {
-      window.removeEventListener('storage', loadTickets);
-      window.removeEventListener('ticketsUpdated', loadTickets);
+      isMounted = false;
     };
   }, []);
 
-  // جميع التذاكر المرتبطة بالموظف
-  const employeeTickets = tickets.filter(
-    (ticket) =>
-      String(ticket.assignedEmployeeId) === String(employeeId) ||
-      String(ticket.handledByEmployeeId) === String(employeeId)
-  );
-
   // التذاكر التي تمت معالجتها
-  const resolvedTickets = employeeTickets.filter(
+  const resolvedTickets = tickets.filter(
     (ticket) =>
-      ['resolved', 'closed', 'completed'].includes(ticket.status)
+      ['resolved', 'closed'].includes(ticket.status)
   );
 
   // التذاكر المغلقة
-  const closedTickets = employeeTickets.filter(
+  const closedTickets = tickets.filter(
     (ticket) => ticket.status === 'closed'
   );
 
-  // التذاكر التي حصلت على تقييم
-  const ratedTickets = employeeTickets.filter(
-    (ticket) =>
-      ticket.ratingSubmitted === true &&
-      Number(ticket.rating) > 0
-  );
-
   // متوسط تقييم العملاء
-  const averageRating = ratedTickets.length
+  const averageRating = ratings.length
     ? (
-        ratedTickets.reduce(
-          (total, ticket) => total + Number(ticket.rating),
+        ratings.reduce(
+          (total, item) => total + Number(item.rating),
           0
-        ) / ratedTickets.length
+        ) / ratings.length
       ).toFixed(1)
     : '—';
 
   // متوسط وقت المعالجة
   const averageResolutionTime = (() => {
     const durations = resolvedTickets
-      .filter((ticket) => ticket.startedAt && ticket.resolvedAt)
+      .filter(
+        (ticket) =>
+          ticket.started_at && ticket.resolved_at
+      )
       .map((ticket) => {
-        const start = new Date(ticket.startedAt).getTime();
-        const end = new Date(ticket.resolvedAt).getTime();
+        const start = new Date(ticket.started_at).getTime();
+        const end = new Date(ticket.resolved_at).getTime();
 
         if (
           Number.isNaN(start) ||
@@ -97,10 +150,15 @@ function EmployeePerformance() {
     if (!durations.length) return '—';
 
     const average =
-      durations.reduce((total, duration) => total + duration, 0) /
-      durations.length;
+      durations.reduce(
+        (total, duration) => total + duration,
+        0
+      ) / durations.length;
 
-    const hours = Math.floor(average / (1000 * 60 * 60));
+    const hours = Math.floor(
+      average / (1000 * 60 * 60)
+    );
+
     const days = Math.floor(hours / 24);
     const remainingHours = hours % 24;
 
@@ -119,9 +177,9 @@ function EmployeePerformance() {
   })();
 
   // معدل الإنجاز
-  const completionRate = employeeTickets.length
+  const completionRate = tickets.length
     ? Math.round(
-        (resolvedTickets.length / employeeTickets.length) * 100
+        (resolvedTickets.length / tickets.length) * 100
       )
     : 0;
 
@@ -148,14 +206,13 @@ function EmployeePerformance() {
       title: 'متوسط تقييم العملاء',
       value: averageRating,
       icon: <FaStar />,
-      description: `${ratedTickets.length} تقييم`,
+      description: `${ratings.length} تقييم`,
     },
   ];
 
   return (
     <main className={styles.page} dir="rtl">
 
-      {/* رأس الصفحة */}
       <div className={styles.header}>
         <div>
           <h1>الأداء</h1>
@@ -165,63 +222,84 @@ function EmployeePerformance() {
         </div>
       </div>
 
-      {/* الإحصائيات */}
-      <section className={styles.statsGrid}>
-        {statistics.map((item, index) => (
-          <div className={styles.statCard} key={index}>
-            <div className={styles.statIcon}>
-              {item.icon}
-            </div>
-
-            <div className={styles.statInfo}>
-              <p>{item.title}</p>
-              <h2>{item.value}</h2>
-              <span>{item.description}</span>
-            </div>
-          </div>
-        ))}
-      </section>
-
-      {/* معدل الإنجاز */}
-      <section className={styles.progressCard}>
-        <div className={styles.sectionHeader}>
-          <div>
-            <h2>معدل إنجاز التذاكر</h2>
-            <p>
-              نسبة التذاكر التي وصلت إلى مرحلة تمت المعالجة.
-            </p>
-          </div>
-
-          <FaChartLine />
-        </div>
-
-        <div className={styles.progressInfo}>
-          <strong>{completionRate}%</strong>
-
-          <span>
-            {resolvedTickets.length} من {employeeTickets.length} تذكرة
-          </span>
-        </div>
-
-        <div className={styles.progressTrack}>
-          <div
-            className={styles.progressFill}
-            style={{ width: `${completionRate}%` }}
-          />
-        </div>
-      </section>
-
-      {/* حالة عدم وجود بيانات */}
-      {employeeTickets.length === 0 && (
+      {loading ? (
         <div className={styles.empty}>
-          <FaChartLine />
-
-          <h3>لا توجد بيانات أداء حتى الآن</h3>
-
-          <p>
-            ستظهر إحصائياتك هنا عند البدء في معالجة التذاكر.
-          </p>
+          جارٍ تحميل بيانات الأداء...
         </div>
+      ) : loadError ? (
+        <div className={styles.empty}>
+          {loadError}
+        </div>
+      ) : (
+        <>
+
+          {/* الإحصائيات */}
+          <section className={styles.statsGrid}>
+            {statistics.map((item, index) => (
+              <div
+                className={styles.statCard}
+                key={index}
+              >
+                <div className={styles.statIcon}>
+                  {item.icon}
+                </div>
+
+                <div className={styles.statInfo}>
+                  <p>{item.title}</p>
+                  <h2>{item.value}</h2>
+                  <span>{item.description}</span>
+                </div>
+              </div>
+            ))}
+          </section>
+
+          {/* معدل الإنجاز */}
+          <section className={styles.progressCard}>
+
+            <div className={styles.sectionHeader}>
+              <div>
+                <h2>معدل إنجاز التذاكر</h2>
+                <p>
+                  نسبة التذاكر التي وصلت إلى مرحلة تمت المعالجة.
+                </p>
+              </div>
+
+              <FaChartLine />
+            </div>
+
+            <div className={styles.progressInfo}>
+              <strong>{completionRate}%</strong>
+
+              <span>
+                {resolvedTickets.length} من {tickets.length} تذكرة
+              </span>
+            </div>
+
+            <div className={styles.progressTrack}>
+              <div
+                className={styles.progressFill}
+                style={{
+                  width: `${completionRate}%`,
+                }}
+              />
+            </div>
+
+          </section>
+
+          {/* حالة عدم وجود بيانات */}
+          {tickets.length === 0 && (
+            <div className={styles.empty}>
+              <FaChartLine />
+
+              <h3>لا توجد بيانات أداء حتى الآن</h3>
+
+              <p>
+                ستظهر إحصائياتك هنا عند البدء في معالجة التذاكر.
+              </p>
+            </div>
+          )}
+
+        </>
       )}
 
     </main>

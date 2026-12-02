@@ -2,39 +2,79 @@ import { useEffect, useState } from 'react';
 import { FaSearch, FaTicketAlt } from 'react-icons/fa';
 import { Link } from 'react-router-dom';
 import styles from './EmployeeAssignedTickets.module.css';
+import { supabase } from '../lib/supabaseClient';
 
 function EmployeeAssignedTickets() {
   const [tickets, setTickets] = useState([]);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
 
-  const employeeId = localStorage.getItem('employeeId');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
+  // جلب التذاكر المسندة للموظف من Supabase
   useEffect(() => {
-    const loadTickets = () => {
-      const savedTickets = JSON.parse(
-        localStorage.getItem('tickets') || '[]'
-      );
+    let isMounted = true;
 
-      setTickets(savedTickets);
+    const loadTickets = async () => {
+      try {
+        setLoading(true);
+        setLoadError('');
+
+        // التحقق من المستخدم المسجل دخوله
+        const { data: authData, error: authError } =
+          await supabase.auth.getUser();
+
+        if (authError || !authData.user) {
+          throw new Error('يرجى تسجيل الدخول مجددًا');
+        }
+
+        // جلب التذاكر المسندة للموظف
+        const { data, error } = await supabase
+          .from('tickets')
+          .select('*')
+          .eq('assigned_employee_id', authData.user.id)
+          .in('status', ['new', 'inProgress', 'resolved'])
+          .order('created_at', { ascending: false });
+
+        if (error) {
+          throw error;
+        }
+
+        if (isMounted) {
+          const formattedTickets = (data || []).map((ticket) => ({
+            ...ticket,
+            assignedEmployeeId: ticket.assigned_employee_id,
+            title: ticket.title,
+            date: new Date(ticket.created_at).toLocaleDateString('en-CA'),
+            priority: ticket.priority,
+          }));
+
+          setTickets(formattedTickets);
+        }
+      } catch (error) {
+        console.error('Loading employee tickets error:', error);
+
+        if (isMounted) {
+          setLoadError(error.message || 'حدث خطأ أثناء تحميل التذاكر');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
     };
 
     loadTickets();
 
-    window.addEventListener('storage', loadTickets);
-    window.addEventListener('ticketsUpdated', loadTickets);
-
     return () => {
-      window.removeEventListener('storage', loadTickets);
-      window.removeEventListener('ticketsUpdated', loadTickets);
+      isMounted = false;
     };
   }, []);
 
   // جميع التذاكر المسندة للموظف باستثناء التذاكر المغلقة
-  const assignedTickets = tickets.filter(
-    (ticket) =>
-      String(ticket.assignedEmployeeId) === String(employeeId) &&
-      ['new', 'inProgress', 'resolved'].includes(ticket.status)
+  const assignedTickets = tickets.filter((ticket) =>
+    ['new', 'inProgress', 'resolved'].includes(ticket.status)
   );
 
   // البحث والتصفية
@@ -51,12 +91,14 @@ function EmployeeAssignedTickets() {
     return matchesSearch && matchesStatus;
   });
 
+  // أسماء الحالات
   const statusLabels = {
     new: 'جديدة',
     inProgress: 'قيد المعالجة',
     resolved: 'تمت المعالجة',
   };
 
+  // أسماء الأولويات
   const priorityLabels = {
     high: 'عالية',
     medium: 'متوسطة',
@@ -104,7 +146,16 @@ function EmployeeAssignedTickets() {
           </select>
         </div>
 
-        {filteredTickets.length > 0 ? (
+        {loading ? (
+          <div className={styles.empty}>
+            جارٍ تحميل التذاكر...
+          </div>
+        ) : loadError ? (
+          <div className={styles.empty}>
+            {loadError}
+          </div>
+        ) : filteredTickets.length > 0 ? (
+
           <div className={styles.tableWrapper}>
             <table>
               <thead>
@@ -123,8 +174,10 @@ function EmployeeAssignedTickets() {
                 {filteredTickets.map((ticket) => (
                   <tr key={ticket.id}>
                     <td>#{ticket.id}</td>
+
                     <td>{ticket.title}</td>
-                    <td>{ticket.system}</td>
+
+                    <td>{ticket.system || 'غير محدد'}</td>
 
                     <td>
                       {priorityLabels[ticket.priority] || 'غير محددة'}
@@ -149,7 +202,9 @@ function EmployeeAssignedTickets() {
               </tbody>
             </table>
           </div>
+
         ) : (
+
           <div className={styles.empty}>
             <FaTicketAlt />
 
@@ -165,6 +220,7 @@ function EmployeeAssignedTickets() {
                 : 'جرّب تغيير كلمات البحث أو حالة التذكرة.'}
             </p>
           </div>
+
         )}
 
       </section>

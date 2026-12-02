@@ -9,61 +9,107 @@ import {
 } from 'react-icons/fa';
 
 import styles from './EmployeeDashboard.module.css';
+import { supabase } from '../lib/supabaseClient';
 
 function EmployeeDashboard() {
-  const username =
-    localStorage.getItem('employeeUsername') ||
-    localStorage.getItem('username') ||
-    'موظف الدعم الفني';
-
-  const employeeId = localStorage.getItem('employeeId');
-
+  const [username, setUsername] = useState('موظف الدعم الفني');
   const [tickets, setTickets] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    const loadTickets = () => {
-      const savedTickets = JSON.parse(
-        localStorage.getItem('tickets') || '[]'
-      );
+    let isMounted = true;
 
-      setTickets(savedTickets);
+    const loadDashboard = async () => {
+      try {
+        setLoading(true);
+        setLoadError('');
+
+        const { data: authData, error: authError } =
+          await supabase.auth.getUser();
+
+        if (authError || !authData.user) {
+          throw new Error('يرجى تسجيل الدخول مجددًا');
+        }
+
+        const employeeId = authData.user.id;
+
+        const { data: profile, error: profileError } =
+          await supabase
+            .from('profiles')
+            .select('username, full_name')
+            .eq('id', employeeId)
+            .single();
+
+        if (profileError) throw profileError;
+
+        const employeeName =
+          profile?.full_name ||
+          profile?.username ||
+          authData.user.email ||
+          'موظف الدعم الفني';
+
+        const { data, error } = await supabase
+          .from('tickets')
+          .select('*')
+          .or(
+            `assigned_employee_id.eq.${employeeId},handled_by_employee_id.eq.${employeeId}`
+          )
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        if (isMounted) {
+          setUsername(employeeName);
+
+          setTickets(
+            (data || []).map((ticket) => ({
+              ...ticket,
+              date: ticket.created_at
+                ? new Date(ticket.created_at).toLocaleDateString('en-CA')
+                : 'غير محدد',
+            }))
+          );
+        }
+      } catch (error) {
+        console.error('Employee dashboard error:', error);
+
+        if (isMounted) {
+          setLoadError(
+            error.message || 'حدث خطأ أثناء تحميل لوحة التحكم'
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
     };
 
-    loadTickets();
-
-    window.addEventListener('storage', loadTickets);
-    window.addEventListener('ticketsUpdated', loadTickets);
+    loadDashboard();
 
     return () => {
-      window.removeEventListener('storage', loadTickets);
-      window.removeEventListener('ticketsUpdated', loadTickets);
+      isMounted = false;
     };
   }, []);
 
-  // التذاكر المرتبطة بالموظف الحالي
-  const employeeTickets = tickets.filter(
-    (ticket) =>
-      String(ticket.assignedEmployeeId) === String(employeeId) ||
-      String(ticket.handledByEmployeeId) === String(employeeId)
-  );
-
   // إحصائيات التذاكر
-  const newTickets = employeeTickets.filter(
+  const newTickets = tickets.filter(
     (ticket) => ticket.status === 'new'
   );
 
-  const inProgressTickets = employeeTickets.filter(
+  const inProgressTickets = tickets.filter(
     (ticket) => ticket.status === 'inProgress'
   );
 
-  const resolvedTickets = employeeTickets.filter(
+  const resolvedTickets = tickets.filter(
     (ticket) => ticket.status === 'resolved'
   );
 
   const stats = [
     {
       title: 'إجمالي التذاكر',
-      count: employeeTickets.length,
+      count: tickets.length,
       icon: <FaTicketAlt />,
       color: 'blue',
     },
@@ -117,11 +163,11 @@ function EmployeeDashboard() {
     return '';
   };
 
-  // أحدث التذاكر المرتبطة بالموظف
-  const recentTickets = [...employeeTickets]
+  // أحدث التذاكر
+  const recentTickets = [...tickets]
     .sort((a, b) => {
-      const dateA = new Date(a.createdAt || a.date || 0).getTime();
-      const dateB = new Date(b.createdAt || b.date || 0).getTime();
+      const dateA = new Date(a.created_at || 0).getTime();
+      const dateB = new Date(b.created_at || 0).getTime();
 
       return dateB - dateA;
     })
@@ -130,7 +176,6 @@ function EmployeeDashboard() {
   return (
     <main className={styles.dashboard} dir="rtl">
 
-      {/* عنوان الصفحة */}
       <div className={styles.pageHeader}>
         <div>
           <h1>لوحة التحكم</h1>
@@ -140,95 +185,108 @@ function EmployeeDashboard() {
         </div>
       </div>
 
-      {/* الإحصائيات */}
-      <section className={styles.statsGrid}>
-        {stats.map((stat, index) => (
-          <div className={styles.statCard} key={index}>
-            <div className={`${styles.statIcon} ${styles[stat.color]}`}>
-              {stat.icon}
-            </div>
-
-            <div>
-              <p>{stat.title}</p>
-              <h2>{stat.count}</h2>
-            </div>
-          </div>
-        ))}
-      </section>
-
-      {/* أحدث التذاكر */}
-      <section className={styles.ticketsSection}>
-
-        <div className={styles.sectionHeader}>
-          <div>
-            <h2>أحدث التذاكر</h2>
-            <p>آخر التذاكر المسندة إليك</p>
-          </div>
-
-          <Link
-            to="/employee/tickets"
-            className={styles.viewAll}
-          >
-            عرض الكل
-            <FaArrowLeft />
-          </Link>
+      {loading ? (
+        <div className={styles.emptyState}>
+          جارٍ تحميل بيانات لوحة التحكم...
         </div>
+      ) : loadError ? (
+        <div className={styles.emptyState}>
+          {loadError}
+        </div>
+      ) : (
+        <>
 
-        {recentTickets.length > 0 ? (
-          <div className={styles.tableWrapper}>
-            <table className={styles.ticketsTable}>
-              <thead>
-                <tr>
-                  <th>رقم التذكرة</th>
-                  <th>عنوان المشكلة</th>
-                  <th>النظام</th>
-                  <th>الأولوية</th>
-                  <th>الحالة</th>
-                  <th>التاريخ</th>
-                </tr>
-              </thead>
+          {/* الإحصائيات */}
+          <section className={styles.statsGrid}>
+            {stats.map((stat, index) => (
+              <div className={styles.statCard} key={index}>
+                <div className={`${styles.statIcon} ${styles[stat.color]}`}>
+                  {stat.icon}
+                </div>
 
-              <tbody>
-                {recentTickets.map((ticket) => (
-                  <tr key={ticket.id}>
-                    <td>#{ticket.id}</td>
+                <div>
+                  <p>{stat.title}</p>
+                  <h2>{stat.count}</h2>
+                </div>
+              </div>
+            ))}
+          </section>
 
-                    <td>{ticket.title}</td>
+          {/* أحدث التذاكر */}
+          <section className={styles.ticketsSection}>
 
-                    <td>{ticket.system || 'غير محدد'}</td>
+            <div className={styles.sectionHeader}>
+              <div>
+                <h2>أحدث التذاكر</h2>
+                <p>آخر التذاكر المسندة إليك</p>
+              </div>
 
-                    <td>
-                      <span
-                        className={`${styles.badge} ${getPriorityClass(ticket.priority)}`}
-                      >
-                        {priorityLabels[ticket.priority] || 'غير محددة'}
-                      </span>
-                    </td>
+              <Link
+                to="/employee/tickets"
+                className={styles.viewAll}
+              >
+                عرض الكل
+                <FaArrowLeft />
+              </Link>
+            </div>
 
-                    <td>
-                      <span
-                        className={`${styles.badge} ${getStatusClass(ticket.status)}`}
-                      >
-                        {statusLabels[ticket.status] || 'غير محددة'}
-                      </span>
-                    </td>
+            {recentTickets.length > 0 ? (
+              <div className={styles.tableWrapper}>
+                <table className={styles.ticketsTable}>
+                  <thead>
+                    <tr>
+                      <th>رقم التذكرة</th>
+                      <th>عنوان المشكلة</th>
+                      <th>النظام</th>
+                      <th>الأولوية</th>
+                      <th>الحالة</th>
+                      <th>التاريخ</th>
+                    </tr>
+                  </thead>
 
-                    <td>{ticket.date || 'غير محدد'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className={styles.emptyState}>
-            <FaTicketAlt />
-            <h3>لا توجد تذاكر مسندة إليك حتى الآن</h3>
-            <p>ستظهر التذاكر هنا عند إسنادها إليك.</p>
-          </div>
-        )}
+                  <tbody>
+                    {recentTickets.map((ticket) => (
+                      <tr key={ticket.id}>
+                        <td>#{ticket.id}</td>
 
-      </section>
+                        <td>{ticket.title}</td>
 
+                        <td>{ticket.system || 'غير محدد'}</td>
+
+                        <td>
+                          <span
+                            className={`${styles.badge} ${getPriorityClass(ticket.priority)}`}
+                          >
+                            {priorityLabels[ticket.priority] || 'غير محددة'}
+                          </span>
+                        </td>
+
+                        <td>
+                          <span
+                            className={`${styles.badge} ${getStatusClass(ticket.status)}`}
+                          >
+                            {statusLabels[ticket.status] || 'غير محددة'}
+                          </span>
+                        </td>
+
+                        <td>{ticket.date}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className={styles.emptyState}>
+                <FaTicketAlt />
+                <h3>لا توجد تذاكر مسندة إليك حتى الآن</h3>
+                <p>ستظهر التذاكر هنا عند إسنادها إليك.</p>
+              </div>
+            )}
+
+          </section>
+
+        </>
+      )}
     </main>
   );
 }

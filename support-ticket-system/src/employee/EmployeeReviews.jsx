@@ -7,81 +7,124 @@ import {
 } from 'react-icons/fa';
 
 import styles from './EmployeeReviews.module.css';
+import { supabase } from '../lib/supabaseClient';
 
 function EmployeeReviews() {
-  const [tickets, setTickets] = useState([]);
+  const [reviews, setReviews] = useState([]);
   const [search, setSearch] = useState('');
-
-  const employeeId = localStorage.getItem('employeeId');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
-    const loadTickets = () => {
-      try {
-        const savedTickets = JSON.parse(
-          localStorage.getItem('tickets') || '[]'
-        );
+    let isMounted = true;
 
-        setTickets(
-          Array.isArray(savedTickets) ? savedTickets : []
-        );
+    const loadReviews = async () => {
+      try {
+        setLoading(true);
+        setLoadError('');
+
+        // التحقق من الموظف المسجل
+        const { data: authData, error: authError } =
+          await supabase.auth.getUser();
+
+        if (authError || !authData.user) {
+          throw new Error('يرجى تسجيل الدخول مجددًا');
+        }
+
+        const employeeId = authData.user.id;
+
+        // جلب التذاكر التي عالجها الموظف
+        const { data: tickets, error: ticketsError } =
+          await supabase
+            .from('tickets')
+            .select('id, title, handled_by_employee_id, closed_at')
+            .eq('handled_by_employee_id', employeeId);
+
+        if (ticketsError) throw ticketsError;
+
+        if (!tickets || tickets.length === 0) {
+          if (isMounted) setReviews([]);
+          return;
+        }
+
+        const ticketIds = tickets.map((ticket) => ticket.id);
+
+        // جلب التقييمات الخاصة بهذه التذاكر
+        const { data: ratings, error: ratingsError } =
+          await supabase
+            .from('ticket_ratings')
+            .select('ticket_id, rating, created_at')
+            .in('ticket_id', ticketIds);
+
+        if (ratingsError) throw ratingsError;
+
+        // ربط التقييمات بالتذاكر
+        const formattedReviews = (ratings || [])
+          .map((rating) => {
+            const ticket = tickets.find(
+              (item) => item.id === rating.ticket_id
+            );
+
+            if (!ticket) return null;
+
+            return {
+              id: ticket.id,
+              title: ticket.title,
+              rating: Number(rating.rating),
+              ratedAt: rating.created_at,
+            };
+          })
+          .filter(Boolean)
+          .sort(
+            (a, b) =>
+              new Date(b.ratedAt) - new Date(a.ratedAt)
+          );
+
+        if (isMounted) {
+          setReviews(formattedReviews);
+        }
+
       } catch (error) {
-        console.error('Error loading employee reviews:', error);
-        setTickets([]);
+        console.error('Loading employee reviews error:', error);
+
+        if (isMounted) {
+          setLoadError(
+            error.message || 'حدث خطأ أثناء تحميل التقييمات'
+          );
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
       }
     };
 
-    loadTickets();
-
-    window.addEventListener('storage', loadTickets);
-    window.addEventListener('ticketsUpdated', loadTickets);
+    loadReviews();
 
     return () => {
-      window.removeEventListener('storage', loadTickets);
-      window.removeEventListener('ticketsUpdated', loadTickets);
+      isMounted = false;
     };
   }, []);
 
-  // تقييمات العملاء الخاصة بالموظف
-  const reviews = tickets.filter(
-    (ticket) =>
-      String(ticket.handledByEmployeeId) === String(employeeId) &&
-      ticket.ratingSubmitted === true &&
-      Number(ticket.rating) >= 1 &&
-      Number(ticket.rating) <= 5
-  );
-
-  // متوسط تقييم العملاء
+  // متوسط التقييم
   const averageRating = reviews.length
     ? (
         reviews.reduce(
-          (total, ticket) => total + Number(ticket.rating),
+          (total, review) => total + review.rating,
           0
         ) / reviews.length
       ).toFixed(1)
     : '0.0';
 
-  // البحث برقم التذكرة أو عنوانها
-  const filteredReviews = reviews.filter((ticket) => {
+  // البحث
+  const filteredReviews = reviews.filter((review) => {
     const searchValue = search.trim().toLowerCase();
 
     return (
-      String(ticket.id).includes(searchValue) ||
-      ticket.title?.toLowerCase().includes(searchValue)
+      String(review.id).includes(searchValue) ||
+      review.title?.toLowerCase().includes(searchValue)
     );
   });
-
-  // ترتيب التقييمات من الأحدث إلى الأقدم
-  const sortedReviews = [...filteredReviews].sort(
-    (a, b) => {
-      const dateA = new Date(a.ratedAt || 0).getTime();
-      const dateB = new Date(b.ratedAt || 0).getTime();
-
-      return (
-        (Number.isNaN(dateB) ? 0 : dateB) -
-        (Number.isNaN(dateA) ? 0 : dateA)
-      );
-    }
-  );
 
   // تنسيق التاريخ
   const formatDate = (date) => {
@@ -122,7 +165,6 @@ function EmployeeReviews() {
   return (
     <main className={styles.page} dir="rtl">
 
-      {/* رأس الصفحة */}
       <div className={styles.header}>
         <div>
           <h1>تقييمات العملاء</h1>
@@ -150,7 +192,7 @@ function EmployeeReviews() {
         </div>
       </section>
 
-      {/* قائمة التقييمات */}
+      {/* سجل التقييمات */}
       <section className={styles.reviewsCard}>
 
         <div className={styles.sectionHeader}>
@@ -176,22 +218,34 @@ function EmployeeReviews() {
           />
         </div>
 
-        {/* التقييمات */}
-        {sortedReviews.length > 0 ? (
+        {/* محتوى التقييمات */}
+        {loading ? (
+          <div className={styles.empty}>
+            جارٍ تحميل التقييمات...
+          </div>
+
+        ) : loadError ? (
+          <div className={styles.empty}>
+            {loadError}
+          </div>
+
+        ) : filteredReviews.length > 0 ? (
+
           <div className={styles.reviewList}>
-            {sortedReviews.map((ticket) => (
+            {filteredReviews.map((review) => (
               <article
                 className={styles.reviewItem}
-                key={ticket.id}
+                key={review.id}
               >
+
                 <div className={styles.reviewTop}>
                   <div>
                     <h3>
-                      {ticket.title || 'تذكرة دعم فني'}
+                      {review.title || 'تذكرة دعم فني'}
                     </h3>
 
                     <span>
-                      رقم التذكرة: #{ticket.id}
+                      رقم التذكرة: #{review.id}
                     </span>
                   </div>
 
@@ -201,19 +255,21 @@ function EmployeeReviews() {
                 </div>
 
                 <div className={styles.reviewBottom}>
-                  {renderStars(ticket.rating)}
+                  {renderStars(review.rating)}
 
                   <strong className={styles.ratingValue}>
-                    {ticket.rating} / 5
+                    {review.rating} / 5
                   </strong>
 
                   <span className={styles.reviewDate}>
-                    {formatDate(ticket.ratedAt)}
+                    {formatDate(review.ratedAt)}
                   </span>
                 </div>
+
               </article>
             ))}
           </div>
+
         ) : (
           <div className={styles.empty}>
             <FaRegCommentDots />
@@ -226,11 +282,12 @@ function EmployeeReviews() {
 
             <p>
               {reviews.length === 0
-                ? 'ستظهر تقييمات العملاء هنا بعد إغلاق التذاكر وتقييم الخدمة.'
+                ? 'ستظهر تقييمات العملاء هنا بعد تقييم التذاكر التي عالجتها.'
                 : 'جرّب البحث برقم تذكرة أو عنوان آخر.'}
             </p>
           </div>
         )}
+
       </section>
     </main>
   );
