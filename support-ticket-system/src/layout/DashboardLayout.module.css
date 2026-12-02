@@ -5,6 +5,7 @@
   min-height: 100vh;
   background-color: #F1F4F8;
   direction: rtl;
+  overflow-x: clip;
 }
 
 .mainContent {
@@ -14,30 +15,33 @@
   flex-direction: column;
 }
 
-.pageContent {
-  flex: 1;
-  min-width: 0;
-  padding: 30px;
-  background-color: #F1F4F8;
+.menuBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 65px;
+  padding: 10px 25px;
+  background-color: #FFFFFF;
+  border-bottom: 1px solid #D5DEE9;
 }
 
-/* زر فتح وإغلاق القائمة */
 .menuButton {
+  width: 42px;
+  height: 42px;
+
   display: flex;
   align-items: center;
   justify-content: center;
-  position: fixed;
-  top: 15px;
-  right: 15px;
-  z-index: 1002;
-  width: 45px;
-  height: 45px;
+
   border: none;
   border-radius: 8px;
+
   background-color: #244879;
-  color: #ffffff;
-  font-size: 25px;
+  color: #FFFFFF;
+
+  font-size: 23px;
   cursor: pointer;
+
   transition: background-color 0.2s ease;
 }
 
@@ -45,33 +49,34 @@
   background-color: #142C55;
 }
 
-/* خلفية القائمة على الجوال */
+.pageContent {
+  flex: 1;
+  min-width: 0;
+  padding: 30px;
+  background-color: #F1F4F8;
+}
+
 .menuOverlay {
   display: none;
 }
 
-/* الشاشات المتوسطة */
-@media (max-width: 768px) {
-  .pageContent {
-    padding: 18px;
-  }
-}
-
-/* الجوال والتابلت */
 @media (max-width: 768px) {
   .layout {
     width: 100%;
-    overflow-x: hidden;
   }
 
   .mainContent {
+    width: 100%;
     min-width: 0;
-    width: 0;
-    flex: 1;
+  }
+
+  .menuBar {
+    min-height: 60px;
+    padding: 8px 15px;
   }
 
   .pageContent {
-    padding: 10px;
+    padding: 15px;
   }
 
   .menuOverlay {
@@ -80,5 +85,11 @@
     inset: 0;
     background: rgba(20, 44, 85, 0.45);
     z-index: 1000;
+  }
+}
+
+@media (max-width: 480px) {
+  .pageContent {
+    padding: 10px;
   }
 }

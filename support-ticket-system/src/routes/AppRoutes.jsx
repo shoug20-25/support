@@ -15,7 +15,11 @@ import ProtectedRoute from '../components/ProtectedRoute';
 import EmployeeDashboard from '../employee/EmployeeDashboard';
 import EmployeeLayout from '../employee/EmployeeLayout';
 import EmployeeAssignedTickets from '../employee/EmployeeAssignedTickets';
+import EmployeeAllTickets from '../employee/EmployeeAllTickets';
 import EmployeeTicketDetails from '../employee/EmployeeTicketDetails';
+
+import EmployeePerformance from '../employee/EmployeePerformance';
+import EmployeeReviews from '../employee/EmployeeReviews';
 
 import AdminDashboard from '../admin/AdminDashboard';
 
@@ -54,18 +58,23 @@ function AppRoutes() {
             />
 
             <Route
+              path="/employee/all-tickets"
+              element={<EmployeeAllTickets />}
+            />
+
+            <Route
               path="/employee/tickets/:id"
               element={<EmployeeTicketDetails />}
             />
 
             <Route
-              path="/employee/all-tickets"
-              element={<h2>صفحة جميع التذاكر قيد التطوير</h2>}
+              path="/employee/performance"
+              element={<EmployeePerformance />}
             />
 
             <Route
-              path="/employee/performance"
-              element={<h2>صفحة الأداء والتقييمات قيد التطوير</h2>}
+              path="/employee/reviews"
+              element={<EmployeeReviews />}
             />
           </Route>
         </Route>

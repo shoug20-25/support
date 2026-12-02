@@ -83,6 +83,7 @@ function TicketDetails() {
   setTicket(updatedTicket);
   setRatingSubmitted(true);
 };
+  window.dispatchEvent(new Event('ticketsUpdated'));
 
   const formatDate = (date) => {
     if (!date) return '';

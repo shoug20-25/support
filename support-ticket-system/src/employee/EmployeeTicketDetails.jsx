@@ -21,13 +21,17 @@ function EmployeeTicketDetails() {
   const [ticket, setTicket] = useState(null);
   const [reply, setReply] = useState('');
   const [error, setError] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
-  const employeeName = localStorage.getItem('username') || 'موظف الدعم الفني';
+  const employeeName =
+    localStorage.getItem('username') || 'موظف الدعم الفني';
+
+  const employeeId = localStorage.getItem('employeeId');
 
   const statusLabels = {
     new: 'جديدة',
     inProgress: 'قيد المعالجة',
-    resolved: 'تم الحل',
+    resolved: 'تمت المعالجة',
     closed: 'مغلقة',
   };
 
@@ -53,9 +57,11 @@ function EmployeeTicketDetails() {
     loadTicket();
 
     window.addEventListener('storage', loadTicket);
+    window.addEventListener('ticketsUpdated', loadTicket);
 
     return () => {
       window.removeEventListener('storage', loadTicket);
+      window.removeEventListener('ticketsUpdated', loadTicket);
     };
   }, [id]);
 
@@ -70,19 +76,43 @@ function EmployeeTicketDetails() {
 
     localStorage.setItem('tickets', JSON.stringify(updatedTickets));
 
+    window.dispatchEvent(new Event('ticketsUpdated'));
+
     setTicket(updatedTicket);
   };
 
+  // تغيير حالة التذكرة
   const handleStatusChange = (event) => {
     if (!ticket) return;
 
-    updateTicket({
+    const newStatus = event.target.value;
+
+    if (!['new', 'inProgress', 'resolved'].includes(newStatus)) {
+      return;
+    }
+
+    const now = new Date().toISOString();
+
+    const updatedTicket = {
       ...ticket,
-      status: event.target.value,
-      updatedAt: new Date().toISOString(),
-    });
+      status: newStatus,
+      updatedAt: now,
+      ...(newStatus === 'inProgress' && {
+        startedAt: ticket.startedAt || now,
+      }),
+      ...(newStatus === 'resolved' && {
+        resolvedAt: now,
+        handledByEmployeeId: employeeId,
+        handledByEmployeeName: employeeName,
+      }),
+    };
+
+    updateTicket(updatedTicket);
+    setError('');
+    setSuccessMessage('تم تحديث حالة التذكرة بنجاح');
   };
 
+  // إرسال رد الموظف
   const handleReply = (event) => {
     event.preventDefault();
 
@@ -91,28 +121,37 @@ function EmployeeTicketDetails() {
       return;
     }
 
-    if (ticket.status === 'closed') {
-      setError('لا يمكن الرد على تذكرة مغلقة');
+    if (ticket.status === 'resolved' || ticket.status === 'closed') {
+      setError('لا يمكن إضافة رد بعد اكتمال معالجة التذكرة');
       return;
     }
+
+    if (ticket.status !== 'inProgress') {
+      setError('غيّر حالة التذكرة إلى قيد المعالجة أولًا');
+      return;
+    }
+
+    const now = new Date().toISOString();
 
     const newResponse = {
       id: Date.now(),
       message: reply.trim(),
       sender: employeeName,
       senderRole: 'employee',
-      createdAt: new Date().toISOString(),
+      createdAt: now,
     };
 
     const updatedTicket = {
       ...ticket,
       responses: [...(ticket.responses || []), newResponse],
+      updatedAt: now,
     };
 
     updateTicket(updatedTicket);
 
     setReply('');
     setError('');
+    setSuccessMessage('تم إرسال الرد بنجاح');
   };
 
   const formatDate = (date) => {
@@ -140,15 +179,27 @@ function EmployeeTicketDetails() {
   const responses = ticket.responses || [];
   const attachments = ticket.attachments || [];
 
+  const canReply = ticket.status === 'inProgress';
+  const canChangeStatus =
+    ticket.status !== 'resolved' && ticket.status !== 'closed';
+
   return (
     <main className={styles.page} dir="rtl">
 
       <button
         className={styles.backButton}
-        onClick={() => navigate('/employee/tickets')}
+        onClick={() =>
+          navigate(
+            ticket.status === 'resolved' || ticket.status === 'closed'
+              ? '/employee/all-tickets'
+              : '/employee/tickets'
+          )
+        }
       >
         <FaArrowRight />
-        العودة إلى التذاكر المسندة
+        {ticket.status === 'resolved' || ticket.status === 'closed'
+          ? 'العودة إلى جميع التذاكر'
+          : 'العودة إلى التذاكر المسندة'}
       </button>
 
       <div className={styles.pageHeader}>
@@ -161,6 +212,12 @@ function EmployeeTicketDetails() {
           #{ticket.id}
         </span>
       </div>
+
+      {successMessage && (
+        <div className={styles.card} role="status">
+          {successMessage}
+        </div>
+      )}
 
       <div className={styles.grid}>
 
@@ -225,7 +282,7 @@ function EmployeeTicketDetails() {
               </div>
             )}
 
-            {ticket.status !== 'closed' && (
+            {canReply && (
               <form onSubmit={handleReply} className={styles.replyForm}>
                 <label htmlFor="reply">إضافة رد</label>
 
@@ -246,6 +303,24 @@ function EmployeeTicketDetails() {
                   إرسال الرد
                 </button>
               </form>
+            )}
+
+            {!canReply && ticket.status === 'new' && (
+              <p className={styles.noResponses}>
+                ابدأ معالجة التذكرة لتتمكن من إرسال رد للعميل.
+              </p>
+            )}
+
+            {ticket.status === 'resolved' && (
+              <p className={styles.noResponses}>
+                تمت معالجة التذكرة، وبانتظار تقييم العميل.
+              </p>
+            )}
+
+            {ticket.status === 'closed' && (
+              <p className={styles.noResponses}>
+                تم إغلاق التذكرة بعد تقييم العميل.
+              </p>
             )}
           </div>
 
@@ -323,10 +398,15 @@ function EmployeeTicketDetails() {
 
               <div>
                 <strong>
-                  {ticket.customerName || ticket.customerUsername || 'بيانات العميل'}
+                  {ticket.customerName ||
+                    ticket.customerUsername ||
+                    'بيانات العميل'}
                 </strong>
+
                 <span>
-                  {ticket.customerEmail || ticket.customerUsername || 'غير متوفرة'}
+                  {ticket.customerEmail ||
+                    ticket.customerUsername ||
+                    'غير متوفرة'}
                 </span>
               </div>
             </div>
@@ -346,65 +426,58 @@ function EmployeeTicketDetails() {
               id="ticketStatus"
               value={ticket.status}
               onChange={handleStatusChange}
-              disabled={ticket.ratingSubmitted}
+              disabled={!canChangeStatus}
             >
               <option value="new">جديدة</option>
               <option value="inProgress">قيد المعالجة</option>
-              <option value="resolved">تم الحل</option>
-              <option value="closed">مغلقة</option>
+              <option value="resolved">تمت المعالجة</option>
+              {ticket.status === 'closed' && (
+                <option value="closed">مغلقة</option>
+              )}
             </select>
+
+            {ticket.status === 'new' && (
+              <p className={styles.noResponses}>
+                غيّر الحالة إلى «قيد المعالجة» عند البدء بالعمل.
+              </p>
+            )}
+
+            {ticket.status === 'inProgress' && (
+              <p className={styles.noResponses}>
+                بعد الانتهاء من حل المشكلة، غيّر الحالة إلى «تمت المعالجة».
+              </p>
+            )}
           </div>
-          {ticket.ratingSubmitted && (
-  <div className={styles.card}>
-    <h3 className={styles.sectionTitle}>تقييم العميل</h3>
 
-    <div className={styles.customerRating}>
-      <div className={styles.ratingStars}>
-        {[1, 2, 3, 4, 5].map((star) => (
-          <FaStar
-            key={star}
-            className={
-              star <= ticket.rating
-                ? styles.activeStar
-                : styles.inactiveStar
-            }
-          />
-        ))}
-      </div>
-
-      <strong>{ticket.rating} من 5</strong>
-      <span>تم تقييم الخدمة من قبل العميل</span>
-    </div>
-  </div>
-)}
-
-          {/* تقييم العميل - عرض فقط */}
+          {/* تقييم العميل */}
           <div className={styles.card}>
-            <h3 className={styles.sectionTitle}>
-              تقييم العميل
-            </h3>
+            <h3 className={styles.sectionTitle}>تقييم العميل</h3>
 
             {ticket.ratingSubmitted && ticket.rating ? (
-              <>
-                <div style={{ display: 'flex', gap: '5px', marginBottom: '10px' }}>
+              <div className={styles.customerRating}>
+                <div className={styles.ratingStars}>
                   {[1, 2, 3, 4, 5].map((star) => (
                     <FaStar
                       key={star}
-                      style={{
-                        color: star <= ticket.rating ? '#F5B544' : '#DCE6EC',
-                      }}
+                      className={
+                        star <= ticket.rating
+                          ? styles.activeStar
+                          : styles.inactiveStar
+                      }
                     />
                   ))}
                 </div>
 
-                <strong>{ticket.rating} من 5 نجوم</strong>
-                <p className={styles.description}>
-                  شكرًا للعميل على تقييم الخدمة.
-                </p>
-              </>
-            ) : (
+                <strong>{ticket.rating} من 5</strong>
+                <span>تم تقييم الخدمة من قبل العميل</span>
+              </div>
+            ) : ticket.status === 'resolved' ? (
               <p className={styles.noResponses}>
                 بانتظار تقييم العميل.
+              </p>
+            ) : (
+              <p className={styles.noResponses}>
+                سيظهر تقييم العميل بعد اكتمال معالجة التذكرة.
               </p>
             )}
           </div>

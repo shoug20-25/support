@@ -22,18 +22,22 @@ function EmployeeAssignedTickets() {
     loadTickets();
 
     window.addEventListener('storage', loadTickets);
+    window.addEventListener('ticketsUpdated', loadTickets);
 
     return () => {
       window.removeEventListener('storage', loadTickets);
+      window.removeEventListener('ticketsUpdated', loadTickets);
     };
   }, []);
 
+  // التذاكر المسندة للموظف والتي لم تتم معالجتها بعد
   const assignedTickets = tickets.filter(
     (ticket) =>
-      ticket.assignedEmployeeId &&
-      ticket.assignedEmployeeId === employeeId
+      String(ticket.assignedEmployeeId) === String(employeeId) &&
+      ['new', 'inProgress'].includes(ticket.status)
   );
 
+  // البحث والتصفية
   const filteredTickets = assignedTickets.filter((ticket) => {
     const matchesSearch =
       String(ticket.id).includes(search) ||
@@ -48,8 +52,6 @@ function EmployeeAssignedTickets() {
   const statusLabels = {
     new: 'جديدة',
     inProgress: 'قيد المعالجة',
-    resolved: 'تم الحل',
-    closed: 'مغلقة',
   };
 
   const priorityLabels = {
@@ -64,7 +66,7 @@ function EmployeeAssignedTickets() {
       <div className={styles.header}>
         <div>
           <h1>التذاكر المسندة</h1>
-          <p>التذاكر التي تم إسنادها إليك لمعالجتها.</p>
+          <p>التذاكر التي تم إسنادها إليك وتحتاج إلى معالجة.</p>
         </div>
 
         <span className={styles.count}>
@@ -77,6 +79,7 @@ function EmployeeAssignedTickets() {
         <div className={styles.filters}>
           <div className={styles.searchBox}>
             <FaSearch />
+
             <input
               type="text"
               placeholder="ابحث برقم التذكرة أو عنوان المشكلة"
@@ -92,8 +95,6 @@ function EmployeeAssignedTickets() {
             <option value="all">جميع الحالات</option>
             <option value="new">جديدة</option>
             <option value="inProgress">قيد المعالجة</option>
-            <option value="resolved">تم الحل</option>
-            <option value="closed">مغلقة</option>
           </select>
         </div>
 
@@ -118,11 +119,17 @@ function EmployeeAssignedTickets() {
                     <td>#{ticket.id}</td>
                     <td>{ticket.title}</td>
                     <td>{ticket.system}</td>
-                    <td>{priorityLabels[ticket.priority] || 'غير محددة'}</td>
+
+                    <td>
+                      {priorityLabels[ticket.priority] || 'غير محددة'}
+                    </td>
+
                     <td>
                       {statusLabels[ticket.status] || 'غير محددة'}
                     </td>
+
                     <td>{ticket.date}</td>
+
                     <td>
                       <Link
                         to={`/employee/tickets/${ticket.id}`}
@@ -142,13 +149,13 @@ function EmployeeAssignedTickets() {
 
             <h3>
               {assignedTickets.length === 0
-                ? 'لا توجد تذاكر مسندة إليك'
+                ? 'لا توجد تذاكر تحتاج إلى معالجة'
                 : 'لا توجد نتائج مطابقة'}
             </h3>
 
             <p>
               {assignedTickets.length === 0
-                ? 'ستظهر هنا التذاكر التي يتم إسنادها إليك.'
+                ? 'ستظهر هنا التذاكر الجديدة والتذاكر قيد المعالجة.'
                 : 'جرّب تغيير كلمات البحث أو حالة التذكرة.'}
             </p>
           </div>

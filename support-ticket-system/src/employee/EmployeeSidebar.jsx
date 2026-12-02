@@ -17,27 +17,32 @@ function EmployeeSidebar({ isOpen, onClose }) {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const menuItems = [
-    {
-      title: 'لوحة التحكم',
-      path: '/employee/dashboard',
-      icon: <FaThLarge />,
-    },
-    {
-      title: 'التذاكر المسندة',
-      path: '/employee/tickets',
-      icon: <FaTicketAlt />,
-    },
-    {
-      title: 'جميع التذاكر',
-      path: '/employee/all-tickets',
-      icon: <FaClipboardList />,
-    },
-    {
-      title: 'الأداء والتقييمات',
-      path: '/employee/performance',
-      icon: <FaChartBar />,
-    },
-  ];
+  {
+    title: 'لوحة التحكم',
+    path: '/employee/dashboard',
+    icon: <FaThLarge />,
+  },
+  {
+    title: 'التذاكر المسندة',
+    path: '/employee/tickets',
+    icon: <FaTicketAlt />,
+  },
+  {
+    title: 'جميع التذاكر',
+    path: '/employee/all-tickets',
+    icon: <FaClipboardList />,
+  },
+  {
+    title: 'الأداء',
+    path: '/employee/performance',
+    icon: <FaChartBar />,
+  },
+  {
+    title: 'التقييمات',
+    path: '/employee/reviews',
+    icon: <FaChartBar />,
+  },
+];
 
   const handleLogout = () => {
     localStorage.removeItem('username');

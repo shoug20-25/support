@@ -114,12 +114,12 @@ function Tickets() {
 
       <div className={styles.statsCards}>
         <div className={styles.statCard}>
-          <span>إجمالي التذاكر</span>
+          <span>إجمالي التذاكر 🎫 </span>
           <h2>{tickets.length}</h2>
         </div>
 
         <div className={styles.statCard}>
-          <span>قيد المعالجة</span>
+          <span>قيد المعالجة 🔄 </span>
           <h2>
             {tickets.filter(
               (ticket) => ticket.status === 'processing'
@@ -128,7 +128,7 @@ function Tickets() {
         </div>
 
         <div className={styles.statCard}>
-          <span>تمت المعالجة</span>
+          <span>تمت المعالجة ✅ </span>
           <h2>
             {tickets.filter(
               (ticket) => ticket.status === 'completed'

@@ -1,12 +1,11 @@
-/* التخطيط العام */
 .layout {
   display: flex;
   flex-direction: row;
   width: 100%;
   min-height: 100vh;
-
   background-color: #F1F4F8;
   direction: rtl;
+  overflow-x: clip;
 }
 
 .main {
@@ -21,7 +20,7 @@
   min-height: 85px;
   padding: 18px 30px;
 
-  background: #ffffff;
+  background: #FFFFFF;
   border-bottom: 1px solid #D5DEE9;
 
   display: flex;
@@ -62,10 +61,11 @@
   border-radius: 8px;
 
   background-color: #244879;
-  color: #ffffff;
+  color: #FFFFFF;
 
   font-size: 23px;
   cursor: pointer;
+  flex-shrink: 0;
 
   transition: background-color 0.2s ease;
 }
@@ -92,7 +92,7 @@
   border: 1px solid #D5DEE9;
   border-radius: 50%;
 
-  background: #ffffff;
+  background: #FFFFFF;
   color: #244879;
 
   cursor: pointer;
@@ -115,22 +115,16 @@
   background-color: #F1F4F8;
 }
 
-/* خلفية القائمة على الجوال */
+/* خلفية القائمة */
 .menuOverlay {
   display: none;
 }
 
 /* الجوال والتابلت */
 @media (max-width: 768px) {
-  .layout {
-    width: 100%;
-    overflow-x: hidden;
-  }
-
   .main {
+    width: 100%;
     min-width: 0;
-    width: 0;
-    flex: 1;
   }
 
   .header {
@@ -167,9 +161,7 @@
     display: block;
     position: fixed;
     inset: 0;
-
     background: rgba(20, 44, 85, 0.45);
-
     z-index: 1000;
   }
 }
@@ -188,7 +180,6 @@
     width: 38px;
     height: 38px;
     font-size: 20px;
-    flex-shrink: 0;
   }
 
   .header h3 {

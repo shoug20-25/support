@@ -8,9 +8,7 @@ import styles from './EmployeeLayout.module.css';
 function EmployeeLayout() {
   const username = localStorage.getItem('username');
 
-  const [menuOpen, setMenuOpen] = useState(
-    () => window.innerWidth > 768
-  );
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const toggleMenu = () => {
     setMenuOpen((previous) => !previous);
