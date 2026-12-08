@@ -1,0 +1,167 @@
+.wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.bellButton {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: #F1F4F8;
+  color: #244879;
+  font-size: 19px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.bellButton:hover {
+  background: #DCE4EF;
+}
+
+.badge {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #D14343;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  border-radius: 50%;
+}
+
+.panel {
+  position: absolute;
+  top: 55px;
+  left: 0;
+  width: 330px;
+  background: #fff;
+  border: 1px solid #D5DEE9;
+  border-radius: 12px;
+  box-shadow: 0 8px 25px rgba(20, 44, 85, 0.12);
+  z-index: 1200;
+  overflow: hidden;
+}
+
+.panelHeader {
+  padding: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #D5DEE9;
+}
+
+.panelHeader h3 {
+  margin: 0;
+  color: #142C55;
+  font-size: 16px;
+}
+
+.panelHeader span {
+  color: #6F89A9;
+  font-size: 12px;
+}
+
+.list {
+  max-height: 350px;
+  overflow-y: auto;
+}
+
+.item {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  padding: 15px;
+  border: none;
+  border-bottom: 1px solid #F1F4F8;
+  text-align: right;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.item:last-child {
+  border-bottom: none;
+}
+
+.unread {
+  background: #F1F4F8;
+}
+
+.read {
+  background: #fff;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  min-width: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #D5DEE9;
+}
+
+.unread .dot {
+  background: #244879;
+}
+
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.content strong {
+  color: #142C55;
+  font-size: 13px;
+}
+
+.read .content strong {
+  color: #6F89A9;
+  font-weight: 400;
+}
+
+.content > span {
+  color: #244879;
+  font-size: 12px;
+}
+
+.read .content > span {
+  color: #8799AC;
+}
+
+.content small {
+  color: #6F89A9;
+  font-size: 11px;
+}
+
+.empty {
+  padding: 25px 15px;
+  text-align: center;
+  color: #6F89A9;
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .bellButton {
+    width: 35px;
+    height: 35px;
+    font-size: 16px;
+  }
+
+  .panel {
+    width: 290px;
+    left: -90px;
+  }
+}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
-import { FaBell, FaChevronDown, FaSignOutAlt } from 'react-icons/fa';
+import NotificationBell from '../NotificationBell';
+import { FaChevronDown, FaSignOutAlt } from 'react-icons/fa';
 
 import EmployeeSidebar from './EmployeeSidebar';
 import styles from './EmployeeLayout.module.css';
@@ -67,13 +68,7 @@ function EmployeeLayout() {
           </div>
 
           <div className={styles.headerActions}>
-            <button
-              type="button"
-              className={styles.notification}
-              aria-label="الإشعارات"
-            >
-              <FaBell />
-            </button>
+            <NotificationBell />
 
             <div className={styles.profileWrapper}>
               <button
