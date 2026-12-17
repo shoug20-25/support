@@ -126,7 +126,7 @@ Deno.serve(async (req) => {
       serviceRoleKey,
     );
 
-    // إنشاء حساب Auth بكلمة المرور المحفوظة في Secret
+    // إنشاء حساب Auth
     const {
       data: authData,
       error: createAuthError,
@@ -143,23 +143,29 @@ Deno.serve(async (req) => {
       );
     }
 
-    // إضافة بيانات الحساب إلى profiles
-    const { error: insertError } = await adminClient
+    // حفظ بيانات الملف الشخصي أو تحديثها إذا أنشأها Trigger مسبقًا
+    const { error: profileSaveError } = await adminClient
       .from("profiles")
-      .insert({
-        id: authData.user.id,
-        username,
-        full_name,
-        phone,
-        role,
-      });
+      .upsert(
+        {
+          id: authData.user.id,
+          username,
+          full_name,
+          phone,
+          role,
+        },
+        {
+          onConflict: "id",
+        },
+      );
 
-    // حذف حساب Auth إذا فشلت إضافة بيانات الملف الشخصي
-    if (insertError) {
+    if (profileSaveError) {
+      console.error("Profile save error:", profileSaveError);
+
       await adminClient.auth.admin.deleteUser(authData.user.id);
 
       return jsonResponse(
-        { error: insertError.message },
+        { error: profileSaveError.message },
         400,
       );
     }
