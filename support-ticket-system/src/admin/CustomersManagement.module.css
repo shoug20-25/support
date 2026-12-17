@@ -1,0 +1,529 @@
+.container {
+  width: 100%;
+  color: #142c55;
+}
+
+.pageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.pageHeader h2 {
+  margin: 0 0 8px;
+  font-size: 23px;
+  font-weight: 700;
+  color: #142c55;
+}
+
+.pageHeader p {
+  margin: 0;
+  color: #8295a2;
+  font-size: 14px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.refreshButton,
+.addButton,
+.cancelButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: none;
+  border-radius: 9px;
+  padding: 11px 17px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.refreshButton {
+  background: #fff;
+  color: #244879;
+  border: 1px solid #d5dee9;
+}
+
+.refreshButton:hover {
+  background: #f5f9fc;
+}
+
+.addButton {
+  background: #244879;
+  color: #fff;
+}
+
+.addButton:hover {
+  background: #142c55;
+}
+
+.addButton:disabled,
+.refreshButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.spinning {
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* الرسائل */
+
+.successMessage,
+.errorMessage {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  border-radius: 9px;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+.successMessage {
+  background: #eaf8f0;
+  color: #218653;
+}
+
+.successMessage button {
+  margin-right: auto;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.errorMessage {
+  background: #fff0f0;
+  color: #c0392b;
+}
+
+/* الإحصائيات */
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.statCard {
+  background: #fff;
+  border: 1px solid #dce6ec;
+  border-radius: 12px;
+  padding: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(21, 62, 87, 0.04);
+}
+
+.statInfo span {
+  color: #8295a2;
+  font-size: 13px;
+}
+
+.statInfo h3 {
+  margin: 10px 0 0;
+  font-size: 25px;
+  color: #142c55;
+}
+
+.statIcon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #edf3fa;
+  color: #244879;
+  border-radius: 12px;
+  font-size: 20px;
+}
+
+/* الجدول */
+
+.contentCard {
+  background: #fff;
+  border: 1px solid #dce6ec;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(21, 62, 87, 0.04);
+  overflow: hidden;
+}
+
+.tableHeader {
+  padding: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.tableHeader h3 {
+  margin: 0 0 7px;
+  font-size: 17px;
+  color: #142c55;
+}
+
+.tableHeader p {
+  margin: 0;
+  font-size: 12px;
+  color: #8295a2;
+}
+
+.searchBox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 330px;
+  padding: 11px 14px;
+  background: #f5f9fc;
+  border: 1px solid #dce6ec;
+  border-radius: 9px;
+  color: #8295a2;
+}
+
+.searchBox input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #142c55;
+  font-size: 12px;
+}
+
+.searchBox input::placeholder {
+  color: #9aabb8;
+}
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.customersTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.customersTable th {
+  padding: 15px 20px;
+  background: #f5f9fc;
+  color: #6f89a9;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.customersTable td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #edf1f5;
+  color: #52677d;
+  font-size: 13px;
+}
+
+.customersTable tbody tr:hover {
+  background: #fafcfe;
+}
+
+.customerName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #142c55;
+  font-weight: 600;
+}
+
+.avatar,
+.largeAvatar {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  background: #eaf0f8;
+  color: #244879;
+  font-weight: 700;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 14px;
+}
+
+.detailsButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: #edf3fa;
+  color: #244879;
+  border-radius: 7px;
+  padding: 8px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.detailsButton:hover {
+  background: #dce8f6;
+}
+
+.tableFooter {
+  padding: 16px 20px;
+  color: #8295a2;
+  font-size: 12px;
+  border-top: 1px solid #edf1f5;
+}
+
+.stateMessage {
+  padding: 45px 20px;
+  text-align: center;
+  color: #8295a2;
+  font-size: 14px;
+}
+
+/* النوافذ المنبثقة */
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 35, 60, 0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.detailsModal {
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+}
+
+.modalHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 22px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.modalHeader h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #142c55;
+}
+
+.modalHeader p {
+  margin: 7px 0 0;
+  font-size: 12px;
+  color: #8295a2;
+}
+
+.closeButton {
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 8px;
+  background: #f1f4f8;
+  color: #6f89a9;
+  cursor: pointer;
+}
+
+.closeButton:hover {
+  background: #e7edf5;
+}
+
+.modalBody {
+  padding: 22px;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.formField {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  color: #52677d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.formField input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #d5dee9;
+  border-radius: 8px;
+  outline: none;
+  color: #142c55;
+  font-size: 13px;
+  background: #fff;
+}
+
+.formField input:focus {
+  border-color: #244879;
+  box-shadow: 0 0 0 3px rgba(36, 72, 121, 0.08);
+}
+
+.passwordNotice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 22px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #edf8f1;
+  color: #218653;
+  font-size: 12px;
+}
+
+.modalFooter {
+  display: flex;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 18px 22px;
+  border-top: 1px solid #edf1f5;
+}
+
+.cancelButton {
+  background: #f1f4f8;
+  color: #52677d;
+}
+
+.cancelButton:hover {
+  background: #e5ebf2;
+}
+
+/* تفاصيل العميل */
+
+.profileSection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+.largeAvatar {
+  width: 75px;
+  height: 75px;
+  font-size: 26px;
+}
+
+.profileSection h3 {
+  margin: 5px 0 0;
+  color: #142c55;
+}
+
+.roleBadge {
+  padding: 6px 13px;
+  border-radius: 20px;
+  background: #edf3fa;
+  color: #244879;
+  font-size: 11px;
+}
+
+.detailsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.detailItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #f5f9fc;
+  border-radius: 9px;
+  color: #244879;
+  min-width: 0;
+}
+
+.detailItem > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.detailItem span {
+  color: #8295a2;
+  font-size: 11px;
+}
+
+.detailItem strong {
+  color: #142c55;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* الشاشات الصغيرة */
+
+@media (max-width: 900px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tableHeader {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .searchBox {
+    width: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .pageHeader {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .headerActions {
+    width: 100%;
+  }
+
+  .headerActions button {
+    flex: 1;
+  }
+
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .formGrid,
+  .detailsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .detailsModal {
+    max-height: 95vh;
+  }
+}

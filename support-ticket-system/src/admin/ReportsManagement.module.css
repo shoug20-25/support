@@ -1,0 +1,381 @@
+.container {
+  width: 100%;
+  color: #142c55;
+  direction: rtl;
+}
+
+.pageHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.pageHeader h2 {
+  margin: 0 0 8px;
+  color: #142c55;
+  font-size: 23px;
+}
+
+.pageHeader p {
+  margin: 0;
+  color: #8295a2;
+  font-size: 13px;
+}
+
+.refreshButton {
+  padding: 11px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #244879;
+  color: white;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Filters */
+
+.filterCard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 22px;
+  margin-bottom: 22px;
+  background: white;
+  border: 1px solid #dce6ec;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(21, 62, 87, 0.04);
+}
+
+.filterCard h3 {
+  margin: 0 0 7px;
+  font-size: 15px;
+}
+
+.filterCard p {
+  margin: 0;
+  color: #8295a2;
+  font-size: 12px;
+}
+
+.filterControls {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.filterControls div {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.filterControls label {
+  color: #8295a2;
+  font-size: 11px;
+}
+
+.filterControls input {
+  height: 39px;
+  padding: 0 10px;
+  border: 1px solid #d5dee9;
+  border-radius: 7px;
+  color: #142c55;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.filterControls button {
+  height: 39px;
+  padding: 0 15px;
+  border: none;
+  border-radius: 7px;
+  background: #edf3fa;
+  color: #244879;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* Stats */
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.statCard {
+  position: relative;
+  padding: 22px;
+  background: white;
+  border: 1px solid #dce6ec;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(21, 62, 87, 0.04);
+}
+
+.statCard span {
+  color: #8295a2;
+  font-size: 12px;
+}
+
+.statCard h3 {
+  margin: 12px 0 0;
+  color: #142c55;
+  font-size: 27px;
+}
+
+.statIcon {
+  position: absolute;
+  left: 20px;
+  top: 22px;
+  width: 42px;
+  height: 42px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: #edf3fa;
+  border-radius: 10px;
+  font-size: 20px;
+}
+
+/* Reports */
+
+.reportGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.reportCard {
+  padding: 23px;
+  margin-bottom: 20px;
+  background: white;
+  border: 1px solid #dce6ec;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(21, 62, 87, 0.04);
+}
+
+.reportGrid .reportCard {
+  margin-bottom: 0;
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 25px;
+}
+
+.cardHeader h3 {
+  margin: 0;
+  color: #142c55;
+  font-size: 16px;
+}
+
+.cardHeader span {
+  color: #8295a2;
+  font-size: 11px;
+}
+
+/* Charts */
+
+.chartList {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.chartItem {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.chartInfo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.chartInfo span {
+  color: #536b82;
+  font-size: 12px;
+}
+
+.chartInfo strong {
+  color: #142c55;
+  font-size: 13px;
+}
+
+.progressTrack {
+  width: 100%;
+  height: 9px;
+  background: #edf1f5;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progressBar {
+  height: 100%;
+  background: #244879;
+  border-radius: 20px;
+  transition: width 0.3s ease;
+}
+
+/* Subscriptions */
+
+.subscriptionSummary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.subscriptionSummary div {
+  padding: 20px;
+  background: #f5f9fc;
+  border-radius: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.subscriptionSummary span {
+  color: #8295a2;
+  font-size: 12px;
+}
+
+.subscriptionSummary strong {
+  color: #142c55;
+  font-size: 25px;
+}
+
+.revenueValue {
+  color: #244879;
+  font-size: 30px;
+  font-weight: 700;
+  margin: 15px 0;
+}
+
+.revenueNote {
+  color: #8295a2;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* Employees table */
+
+.tableWrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.reportTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: right;
+}
+
+.reportTable th {
+  padding: 14px;
+  background: #f5f9fc;
+  color: #8295a2;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.reportTable td {
+  padding: 16px 14px;
+  border-bottom: 1px solid #edf1f5;
+  color: #536b82;
+  font-size: 12px;
+}
+
+.handledCount {
+  color: #244879 !important;
+  font-weight: 700;
+}
+
+/* States */
+
+.emptyState {
+  padding: 35px 10px;
+  text-align: center;
+  color: #8295a2;
+  font-size: 13px;
+}
+
+.loading {
+  padding: 60px 20px;
+  text-align: center;
+  color: #8295a2;
+}
+
+.errorMessage {
+  padding: 14px;
+  margin-bottom: 20px;
+  background: #fff1f1;
+  color: #c0392b;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+/* Responsive */
+
+@media (max-width: 1000px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filterCard {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 768px) {
+  .pageHeader {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reportGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .filterControls {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .filterControls div {
+    flex: 1;
+    min-width: 130px;
+  }
+
+  .filterControls input {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .statsGrid {
+    gap: 10px;
+  }
+
+  .statCard {
+    padding: 15px;
+  }
+
+  .statIcon {
+    display: none;
+  }
+
+  .subscriptionSummary {
+    grid-template-columns: 1fr;
+  }
+}

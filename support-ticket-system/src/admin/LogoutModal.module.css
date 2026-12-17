@@ -1,0 +1,146 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  background: rgba(20, 44, 85, 0.48);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+
+  padding: 20px;
+}
+
+.modal {
+  width: 100%;
+  max-width: 460px;
+  min-height: 250px;
+
+  background: #FFFFFF;
+  border-radius: 16px;
+
+  padding: 38px 35px 35px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+
+  box-shadow: 0 10px 35px rgba(20, 44, 85, 0.12);
+
+  animation: modalAppear 0.2s ease;
+}
+
+.modal h3 {
+  color: #142C55;
+  font-size: 24px;
+  font-weight: 600;
+  margin: 0 0 20px;
+}
+
+.modal p {
+  color: #8295A2;
+  font-size: 17px;
+  margin: 0 0 35px;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.confirmButton,
+.cancelButton {
+  min-height: 58px;
+  border: none;
+  border-radius: 12px;
+
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.confirmButton {
+  flex: 1;
+  background: #244879;
+  color: #FFFFFF;
+  padding: 12px 20px;
+}
+
+.confirmButton:hover {
+  background: #142C55;
+}
+
+.cancelButton {
+  min-width: 96px;
+  background: #F1F4F8;
+  color: #244879;
+  padding: 12px 20px;
+}
+
+.cancelButton:hover {
+  background: #E5EAF0;
+}
+
+.confirmButton:disabled,
+.cancelButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile */
+
+@media (max-width: 480px) {
+  .modal {
+    max-width: 100%;
+    min-height: 220px;
+    padding: 30px 20px;
+  }
+
+  .modal h3 {
+    font-size: 21px;
+  }
+
+  .modal p {
+    font-size: 14px;
+    margin-bottom: 28px;
+  }
+
+  .actions {
+    gap: 10px;
+  }
+
+  .confirmButton,
+  .cancelButton {
+    min-height: 52px;
+    font-size: 13px;
+    padding: 10px;
+  }
+
+  .cancelButton {
+    min-width: 85px;
+  }
+}

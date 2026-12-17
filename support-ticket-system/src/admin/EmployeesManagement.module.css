@@ -1,0 +1,298 @@
+/* أزرار أعلى الصفحة */
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.addButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #244879;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.addButton:hover {
+  background: #142c55;
+}
+
+.addButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.successMessage {
+  background: #e8f7ef;
+  color: #16834b;
+  border: 1px solid #b9e7cd;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+/* نموذج إضافة الموظف */
+.addEmployeeForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+}
+
+.addEmployeeForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #526b82;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.addEmployeeForm input {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #d5dee9;
+  border-radius: 8px;
+  outline: none;
+  color: #142c55;
+  font-family: inherit;
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.addEmployeeForm input:focus {
+  border-color: #244879;
+  box-shadow: 0 0 0 3px rgba(36, 72, 121, 0.08);
+}
+
+.addEmployeeForm small {
+  color: #8295a2;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.passwordNotice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px;
+  background: #f1f6fb;
+  border: 1px solid #dce6ec;
+  border-radius: 8px;
+  color: #526b82;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.passwordNotice strong {
+  color: #244879;
+  font-size: 13px;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #e3eaf0;
+}
+
+.cancelButton {
+  padding: 11px 18px;
+  border: 1px solid #d5dee9;
+  border-radius: 8px;
+  background: #fff;
+  color: #526b82;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cancelButton:hover {
+  background: #f1f4f8;
+}
+
+.cancelButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .headerActions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .headerActions button {
+    flex: 1;
+  }
+
+  .formActions {
+    flex-direction: column;
+  }
+
+  .formActions button {
+    width: 100%;
+  }
+}
+/* أزرار أعلى الصفحة */
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.addButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #244879;
+  color: #fff;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.addButton:hover {
+  background: #142c55;
+}
+
+.addButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.successMessage {
+  background: #e8f7ef;
+  color: #16834b;
+  border: 1px solid #b9e7cd;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 18px;
+  font-size: 13px;
+}
+
+/* نموذج إضافة الموظف */
+.addEmployeeForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+}
+
+.addEmployeeForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #526b82;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.addEmployeeForm input {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #d5dee9;
+  border-radius: 8px;
+  outline: none;
+  color: #142c55;
+  font-family: inherit;
+  font-size: 13px;
+  transition: 0.2s;
+}
+
+.addEmployeeForm input:focus {
+  border-color: #244879;
+  box-shadow: 0 0 0 3px rgba(36, 72, 121, 0.08);
+}
+
+.addEmployeeForm small {
+  color: #8295a2;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.passwordNotice {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px;
+  background: #f1f6fb;
+  border: 1px solid #dce6ec;
+  border-radius: 8px;
+  color: #526b82;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.passwordNotice strong {
+  color: #244879;
+  font-size: 13px;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid #e3eaf0;
+}
+
+.cancelButton {
+  padding: 11px 18px;
+  border: 1px solid #d5dee9;
+  border-radius: 8px;
+  background: #fff;
+  color: #526b82;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cancelButton:hover {
+  background: #f1f4f8;
+}
+
+.cancelButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .headerActions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .headerActions button {
+    flex: 1;
+  }
+
+  .formActions {
+    flex-direction: column;
+  }
+
+  .formActions button {
+    width: 100%;
+  }
+}
