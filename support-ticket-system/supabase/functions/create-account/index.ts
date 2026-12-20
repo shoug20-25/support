@@ -151,6 +151,7 @@ Deno.serve(async (req) => {
           id: authData.user.id,
           username,
           full_name,
+          email,
           phone,
           role,
         },

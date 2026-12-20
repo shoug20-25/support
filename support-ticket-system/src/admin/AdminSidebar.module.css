@@ -1,18 +1,68 @@
-/* ==============================
-   Sidebar
-================================ */
-
 .sidebar {
+  position: relative;
   width: 260px;
   min-width: 260px;
+  height: 100vh;
   min-height: 100vh;
   padding: 25px 15px;
+
   background: #142C55;
   color: #FFFFFF;
+
   display: flex;
   flex-direction: column;
-  z-index: 1001;
+
   box-sizing: border-box;
+  z-index: 1001;
+
+  transition:
+    width 0.3s ease,
+    min-width 0.3s ease,
+    padding 0.3s ease;
+}
+
+/* ==============================
+   Collapsed Sidebar
+================================ */
+
+.collapsed {
+  width: 82px;
+  min-width: 82px;
+  padding: 25px 10px;
+}
+
+.collapsed .brand {
+  justify-content: center;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.collapsed .brandText,
+.collapsed .menuTitle,
+.collapsed .navLabel,
+.collapsed .profileText,
+.collapsed .collapseButton span {
+  display: none;
+}
+
+.collapsed .navItem {
+  justify-content: center;
+  padding: 14px 8px;
+}
+
+.collapsed .navItem svg {
+  font-size: 19px;
+}
+
+.collapsed .adminProfile {
+  justify-content: center;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.collapsed .logoutButton {
+  justify-content: center;
+  padding: 13px 8px;
 }
 
 /* ==============================
@@ -23,35 +73,80 @@
   display: flex;
   align-items: center;
   gap: 12px;
+
   padding: 0 8px 30px;
+
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .brandIcon {
   width: 43px;
   height: 43px;
+  min-width: 43px;
+
   border-radius: 12px;
   background: #FFFFFF;
   color: #142C55;
+
   display: grid;
   place-items: center;
+
   font-size: 21px;
-  flex-shrink: 0;
 }
 
-.brand h2 {
+.brandText h2 {
   font-size: 17px;
   margin: 0 0 5px;
   color: #FFFFFF;
+  white-space: nowrap;
 }
 
-.brand span {
+.brandText span {
   font-size: 12px;
   color: #B9C8DC;
+  white-space: nowrap;
 }
 
 .closeMenu {
   display: none;
+}
+
+/* ==============================
+   Collapse Button
+================================ */
+
+.collapseButton {
+  width: 100%;
+  min-height: 38px;
+
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+
+  margin-top: 18px;
+  padding: 8px 12px;
+
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  border-radius: 8px;
+
+  background: rgba(255, 255, 255, 0.06);
+  color: #D5DFED;
+
+  font-size: 12px;
+  cursor: pointer;
+
+  transition: 0.2s ease;
+}
+
+.collapseButton:hover {
+  background: #244879;
+  color: #FFFFFF;
+}
+
+.collapseButton svg {
+  font-size: 12px;
+  flex-shrink: 0;
 }
 
 /* ==============================
@@ -68,39 +163,54 @@
   display: flex;
   flex-direction: column;
   gap: 7px;
+
   flex: 1;
   overflow-y: auto;
+  overflow-x: hidden;
+
+  padding-left: 2px;
 }
 
 .navItem {
   width: 100%;
+  min-height: 46px;
+
   display: flex;
   align-items: center;
   gap: 13px;
+
   padding: 13px 14px;
+
   border: 0;
   border-radius: 9px;
+
   background: transparent;
   color: #D5DFED;
+
   text-align: right;
+  font-family: inherit;
   font-size: 14px;
+
   cursor: pointer;
-  transition: 0.2s;
+  transition: 0.2s ease;
 }
 
 .navItem svg {
+  min-width: 18px;
   font-size: 16px;
 }
 
+.navLabel {
+  white-space: nowrap;
+}
+
 .navItem:hover,
-.navItem.active,
-.active {
+.navItem.active {
   background: #244879;
   color: #FFFFFF;
 }
 
-.navItem.active,
-.active {
+.navItem.active {
   border-right: 3px solid #66C5B2;
   font-weight: 600;
 }
@@ -118,29 +228,35 @@
   display: flex;
   align-items: center;
   gap: 12px;
+
   padding: 15px 8px;
+
   border-top: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .avatar {
   width: 40px;
   height: 40px;
+  min-width: 40px;
+
   border-radius: 50%;
+
   display: grid;
   place-items: center;
+
   background: #DCE9F5;
   color: #142C55;
+
   font-weight: bold;
-  flex-shrink: 0;
 }
 
-.adminProfile strong {
+.profileText strong {
   display: block;
   font-size: 13px;
   color: #FFFFFF;
 }
 
-.adminProfile span {
+.profileText span {
   display: block;
   font-size: 11px;
   color: #B9C8DC;
@@ -148,26 +264,38 @@
 }
 
 /* ==============================
-   Logout Button
+   Logout
 ================================ */
 
 .logoutButton {
   width: 100%;
+  min-height: 44px;
+
   padding: 12px;
+
   display: flex;
   align-items: center;
   gap: 12px;
+
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 8px;
+
   background: #244879;
   color: #FFFFFF;
+
+  font-family: inherit;
   font-size: 13px;
+
   cursor: pointer;
-  transition: 0.2s;
+  transition: 0.2s ease;
 }
 
 .logoutButton:hover {
   background: #31598C;
+}
+
+.logoutButton svg {
+  min-width: 18px;
 }
 
 /* ==============================
@@ -183,18 +311,26 @@
 ================================ */
 
 @media (max-width: 768px) {
-  .sidebar {
+  .sidebar,
+  .collapsed {
     position: fixed;
     top: 0;
     right: 0;
+
     width: 260px;
     min-width: 260px;
+
     height: 100vh;
     height: 100dvh;
     min-height: 100vh;
+
+    padding: 25px 15px;
+
     z-index: 1001;
+
     transform: translateX(100%);
     transition: transform 0.3s ease;
+
     overflow-y: auto;
   }
 
@@ -202,13 +338,52 @@
     transform: translateX(0);
   }
 
+  /* إلغاء وضع التصغير على الجوال */
+  .collapsed .brand {
+    justify-content: flex-start;
+    padding: 0 8px 30px;
+  }
+
+  .collapsed .brandText,
+  .collapsed .menuTitle,
+  .collapsed .navLabel,
+  .collapsed .profileText {
+    display: block;
+  }
+
+  .collapsed .collapseButton span {
+    display: inline;
+  }
+
+  .collapsed .navItem {
+    justify-content: flex-start;
+    padding: 13px 14px;
+  }
+
+  .collapsed .adminProfile {
+    justify-content: flex-start;
+    padding: 15px 8px;
+  }
+
+  .collapsed .logoutButton {
+    justify-content: flex-start;
+    padding: 12px;
+  }
+
+  .collapseButton {
+    display: none;
+  }
+
   .closeMenu {
     display: block;
     margin-right: auto;
+
     background: transparent;
     border: 0;
+
     color: #FFFFFF;
     font-size: 17px;
+
     cursor: pointer;
   }
 
@@ -216,6 +391,7 @@
     display: block;
     position: fixed;
     inset: 0;
+
     z-index: 1000;
     background: rgba(20, 44, 85, 0.45);
   }

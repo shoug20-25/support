@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import styles from './SubscriptionsManagement.module.css';
+import { logActivity } from '../lib/activityLogger';
 
-const SYSTEMS = [
-  'النظام المحاسبي والفوترة الإلكترونية',
-  'تيلكس',
-  'أطلس',
-  'أثر',
-];
+const SYSTEM_PRICES = {
+  'النظام المحاسبي والفوترة الإلكترونية': 575,
+  'تيلكس': null,
+  'أطلس': null,
+  'أثر': null,
+};
 
 const STATUS_LABELS = {
   pending: 'معلق',
@@ -22,6 +23,18 @@ const PAYMENT_LABELS = {
   failed: 'فشل الدفع',
 };
 
+const INITIAL_FORM = {
+  customer_id: '',
+  system_name: '',
+  discount_amount: '0',
+  duration_months: '12',
+  start_date: '',
+  end_date: '',
+  status: 'pending',
+  payment_status: 'pending',
+  notes: '',
+};
+
 const SubscriptionsManagement = () => {
   const [subscriptions, setSubscriptions] = useState([]);
   const [customers, setCustomers] = useState([]);
@@ -34,65 +47,66 @@ const SubscriptionsManagement = () => {
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedSubscription, setSelectedSubscription] = useState(null);
+
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
-  const [formData, setFormData] = useState({
-    customer_id: '',
-    system_name: '',
-    price: '',
-    duration_months: '12',
-    start_date: '',
-    end_date: '',
-    status: 'pending',
-    payment_status: 'pending',
-    notes: '',
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM);
 
-  // جلب الاشتراكات والعملاء
+  // السعر الأساسي حسب النظام
+  const selectedSystemPrice = formData.system_name
+    ? SYSTEM_PRICES[formData.system_name]
+    : null;
+
+  const discount = Number(formData.discount_amount || 0);
+
+  const finalPrice =
+    selectedSystemPrice !== null
+      ? Math.max(0, selectedSystemPrice - discount)
+      : null;
+
+  // جلب البيانات
   const fetchData = async () => {
     setLoading(true);
     setError('');
 
-    const [subscriptionsResult, customersResult] = await Promise.all([
-      supabase
-        .from('subscriptions')
-        .select('*')
-        .order('created_at', { ascending: false }),
+    try {
+      const [subscriptionsResult, customersResult] = await Promise.all([
+        supabase
+          .from('subscriptions')
+          .select('*')
+          .order('created_at', { ascending: false }),
 
-      supabase
-        .from('profiles')
-        .select('id, username, full_name, phone')
-        .eq('role', 'customer')
-        .order('full_name', { ascending: true }),
-    ]);
+        supabase
+          .from('profiles')
+          .select('id, username, full_name, phone')
+          .eq('role', 'customer')
+          .order('full_name', { ascending: true }),
+      ]);
 
-    if (subscriptionsResult.error) {
-      console.error(subscriptionsResult.error);
-      setError('تعذر تحميل الاشتراكات. تأكدي من صلاحيات الوصول.');
-      setSubscriptions([]);
-    } else {
+      if (subscriptionsResult.error) {
+        throw subscriptionsResult.error;
+      }
+
+      if (customersResult.error) {
+        throw customersResult.error;
+      }
+
       setSubscriptions(subscriptionsResult.data || []);
-    }
-
-    if (customersResult.error) {
-      console.error(customersResult.error);
-      setError((previous) =>
-        previous || 'تعذر تحميل قائمة العملاء.'
-      );
-      setCustomers([]);
-    } else {
       setCustomers(customersResult.data || []);
+    } catch (err) {
+      console.error('Fetch subscriptions error:', err);
+      setError('تعذر تحميل البيانات. تأكدي من صلاحيات الوصول.');
+    } finally {
+      setLoading(false);
     }
-
-    setLoading(false);
   };
 
   useEffect(() => {
     fetchData();
   }, []);
 
-  // ربط الاشتراكات بأسماء العملاء
+  // ربط الاشتراكات بالعملاء
   const subscriptionsWithCustomers = useMemo(() => {
     return subscriptions.map((subscription) => {
       const customer = customers.find(
@@ -109,18 +123,17 @@ const SubscriptionsManagement = () => {
   }, [subscriptions, customers]);
 
   // الإحصائيات
-  const stats = useMemo(() => {
-    return {
-      total: subscriptions.length,
-      active: subscriptions.filter((item) => item.status === 'active').length,
-      pending: subscriptions.filter((item) => item.status === 'pending').length,
-      expired: subscriptions.filter(
-        (item) =>
-          item.status === 'expired' ||
-          (item.end_date && item.end_date < new Date().toISOString().slice(0, 10))
-      ).length,
-    };
-  }, [subscriptions]);
+  const stats = useMemo(() => ({
+    total: subscriptions.length,
+    active: subscriptions.filter((item) => item.status === 'active').length,
+    pending: subscriptions.filter((item) => item.status === 'pending').length,
+    expired: subscriptions.filter(
+      (item) =>
+        item.status === 'expired' ||
+        (item.end_date &&
+          item.end_date < new Date().toISOString().slice(0, 10))
+    ).length,
+  }), [subscriptions]);
 
   // البحث والفلترة
   const filteredSubscriptions = useMemo(() => {
@@ -151,16 +164,37 @@ const SubscriptionsManagement = () => {
     });
   };
 
-  // حساب تاريخ الانتهاء تلقائيًا
+  // تنسيق السعر
+  const formatPrice = (price) => {
+    return `${Number(price || 0).toLocaleString('en-US')} ر.س`;
+  };
+
+  // حساب تاريخ الانتهاء
   const calculateEndDate = (startDate, months) => {
     if (!startDate || !months) return '';
 
     const date = new Date(`${startDate}T00:00:00`);
+    const originalDay = date.getDate();
+
+    date.setDate(1);
     date.setMonth(date.getMonth() + Number(months));
 
-    return date.toISOString().slice(0, 10);
+    const lastDay = new Date(
+      date.getFullYear(),
+      date.getMonth() + 1,
+      0
+    ).getDate();
+
+    date.setDate(Math.min(originalDay, lastDay));
+
+    return [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, '0'),
+      String(date.getDate()).padStart(2, '0'),
+    ].join('-');
   };
 
+  // تغيير حقول النموذج
   const handleFormChange = (e) => {
     const { name, value } = e.target;
 
@@ -169,6 +203,10 @@ const SubscriptionsManagement = () => {
         ...previous,
         [name]: value,
       };
+
+      if (name === 'system_name') {
+        updated.discount_amount = '0';
+      }
 
       if (name === 'start_date' || name === 'duration_months') {
         updated.end_date = calculateEndDate(
@@ -179,25 +217,17 @@ const SubscriptionsManagement = () => {
 
       return updated;
     });
-  };
-
-  const resetForm = () => {
-    setFormData({
-      customer_id: '',
-      system_name: '',
-      price: '',
-      duration_months: '12',
-      start_date: '',
-      end_date: '',
-      status: 'pending',
-      payment_status: 'pending',
-      notes: '',
-    });
 
     setFormError('');
   };
 
-  // فتح نموذج الإضافة
+  // إعادة ضبط النموذج
+  const resetForm = () => {
+    setFormData(INITIAL_FORM);
+    setFormError('');
+  };
+
+  // فتح نافذة الإضافة
   const openAddModal = () => {
     resetForm();
     setShowAddModal(true);
@@ -211,19 +241,29 @@ const SubscriptionsManagement = () => {
     if (
       !formData.customer_id ||
       !formData.system_name ||
-      formData.price === '' ||
-      !formData.duration_months ||
-      !formData.start_date
+      !formData.start_date ||
+      !formData.duration_months
     ) {
       setFormError('يرجى تعبئة جميع الحقول المطلوبة.');
       return;
     }
 
-    const price = Number(formData.price);
+    const originalPrice = SYSTEM_PRICES[formData.system_name];
+
+    if (originalPrice === null || originalPrice === undefined) {
+      setFormError('سعر هذا النظام غير محدد حتى الآن.');
+      return;
+    }
+
+    const discountAmount = Number(formData.discount_amount);
     const duration = Number(formData.duration_months);
 
-    if (!Number.isFinite(price) || price < 0) {
-      setFormError('أدخلي سعرًا صحيحًا.');
+    if (
+      !Number.isFinite(discountAmount) ||
+      discountAmount < 0 ||
+      discountAmount > originalPrice
+    ) {
+      setFormError('الخصم يجب أن يكون بين صفر والسعر الأساسي.');
       return;
     }
 
@@ -232,40 +272,57 @@ const SubscriptionsManagement = () => {
       return;
     }
 
-    if (formData.end_date <= formData.start_date) {
+    const endDate = calculateEndDate(formData.start_date, duration);
+
+    if (!endDate || endDate <= formData.start_date) {
       setFormError('تاريخ الانتهاء يجب أن يكون بعد تاريخ البداية.');
       return;
     }
 
+    const calculatedFinalPrice = originalPrice - discountAmount;
+
     setSaving(true);
 
-    const { error: insertError } = await supabase
-      .from('subscriptions')
-      .insert([
-        {
+    try {
+      const { error: insertError } = await supabase
+        .from('subscriptions')
+        .insert({
           customer_id: formData.customer_id,
           system_name: formData.system_name,
-          price,
+          price: originalPrice,
+          discount_amount: discountAmount,
+          final_price: calculatedFinalPrice,
           duration_months: duration,
           start_date: formData.start_date,
-          end_date: formData.end_date,
+          end_date: endDate,
           status: formData.status,
           payment_status: formData.payment_status,
           notes: formData.notes.trim() || null,
-        },
-      ]);
+        });
 
-    setSaving(false);
+      if (insertError) {
+  console.error('Subscription insert error:', insertError);
+  setFormError('تعذرت إضافة الاشتراك. تأكدي من صلاحيات المدير والبيانات.');
+  return;
+}
 
-    if (insertError) {
-      console.error('Subscription insert error:', insertError);
-      setFormError('تعذرت إضافة الاشتراك. تأكدي من صلاحيات المدير والبيانات.');
-      return;
-    }
+// تسجيل النشاط بعد نجاح الإضافة
+await logActivity({
+  action: 'create',
+  entityType: 'subscription',
+  description: `تم إنشاء اشتراك جديد للعميل في نظام ${formData.system_name}`,
+});
 
-    setShowAddModal(false);
-    resetForm();
-    await fetchData();
+setShowAddModal(false);
+resetForm();
+await fetchData();
+
+} catch (err) {
+  console.error('Add subscription error:', err);
+  setFormError('تعذرت إضافة الاشتراك. تأكدي من تنفيذ تعديلات قاعدة البيانات والصلاحيات.');
+} finally {
+  setSaving(false);
+}
   };
 
   return (
@@ -401,9 +458,9 @@ const SubscriptionsManagement = () => {
                 <tr>
                   <th>العميل</th>
                   <th>النظام</th>
-                  <th>تاريخ التفعيل</th>
+                  <th>تاريخ البداية</th>
                   <th>تاريخ الانتهاء</th>
-                  <th>قيمة الاشتراك</th>
+                  <th>السعر النهائي</th>
                   <th>حالة الاشتراك</th>
                   <th>التفاصيل</th>
                 </tr>
@@ -426,7 +483,9 @@ const SubscriptionsManagement = () => {
                     <td>{formatDate(item.end_date)}</td>
 
                     <td className={styles.price}>
-                      {Number(item.price).toLocaleString('en-US')} ر.س
+                      {formatPrice(
+                        item.final_price ?? item.price
+                      )}
                     </td>
 
                     <td>
@@ -481,6 +540,7 @@ const SubscriptionsManagement = () => {
                 className={styles.closeButton}
                 onClick={() => setShowAddModal(false)}
                 disabled={saving}
+                type="button"
               >
                 ×
               </button>
@@ -500,7 +560,10 @@ const SubscriptionsManagement = () => {
                     <option value="">اختاري العميل</option>
                     {customers.map((customer) => (
                       <option key={customer.id} value={customer.id}>
-                        {customer.full_name || customer.username || customer.phone || customer.id}
+                        {customer.full_name ||
+                          customer.username ||
+                          customer.phone ||
+                          customer.id}
                       </option>
                     ))}
                   </select>
@@ -519,27 +582,70 @@ const SubscriptionsManagement = () => {
                     required
                   >
                     <option value="">اختاري النظام</option>
-                    {SYSTEMS.map((system) => (
-                      <option key={system} value={system}>
+
+                    {Object.entries(SYSTEM_PRICES).map(([system, price]) => (
+                      <option
+                        key={system}
+                        value={system}
+                        disabled={price === null}
+                      >
                         {system}
+                        {price === null
+                          ? ' - السعر غير محدد'
+                          : ` - ${price} ريال`}
                       </option>
                     ))}
                   </select>
+
+                  <small className={styles.helperText}>
+                    الأنظمة التي لم يُحدد سعرها لن تكون متاحة للإضافة.
+                  </small>
+                </div>
+
+                {/* الأسعار والخصم */}
+                <div className={styles.priceSummary}>
+                  <div>
+                    <span>السعر الأساسي</span>
+                    <strong>
+                      {selectedSystemPrice !== null
+                        ? formatPrice(selectedSystemPrice)
+                        : '—'}
+                    </strong>
+                  </div>
+
+                  <div>
+                    <span>الخصم</span>
+                    <strong className={styles.discountValue}>
+                      {formatPrice(discount || 0)}
+                    </strong>
+                  </div>
+
+                  <div className={styles.finalPriceBox}>
+                    <span>السعر النهائي</span>
+                    <strong>
+                      {finalPrice !== null
+                        ? formatPrice(finalPrice)
+                        : '—'}
+                    </strong>
+                  </div>
                 </div>
 
                 <div className={styles.formRow}>
                   <div className={styles.formGroup}>
-                    <label>قيمة الاشتراك (ريال) *</label>
+                    <label>قيمة الخصم (ريال)</label>
                     <input
                       type="number"
-                      name="price"
+                      name="discount_amount"
                       min="0"
+                      max={selectedSystemPrice ?? 0}
                       step="0.01"
-                      placeholder="مثال: 575"
-                      value={formData.price}
+                      value={formData.discount_amount}
                       onChange={handleFormChange}
-                      required
+                      disabled={selectedSystemPrice === null}
                     />
+                    <small className={styles.helperText}>
+                      لا يمكن أن يتجاوز الخصم السعر الأساسي.
+                    </small>
                   </div>
 
                   <div className={styles.formGroup}>
@@ -558,7 +664,7 @@ const SubscriptionsManagement = () => {
 
                 <div className={styles.formRow}>
                   <div className={styles.formGroup}>
-                    <label>تاريخ التفعيل *</label>
+                    <label>تاريخ البداية *</label>
                     <input
                       type="date"
                       name="start_date"
@@ -572,7 +678,6 @@ const SubscriptionsManagement = () => {
                     <label>تاريخ الانتهاء</label>
                     <input
                       type="date"
-                      name="end_date"
                       value={formData.end_date}
                       readOnly
                     />
@@ -620,7 +725,9 @@ const SubscriptionsManagement = () => {
                 </div>
 
                 {formError && (
-                  <div className={styles.formError}>{formError}</div>
+                  <div className={styles.formError}>
+                    {formError}
+                  </div>
                 )}
               </div>
 
@@ -637,7 +744,11 @@ const SubscriptionsManagement = () => {
                 <button
                   type="submit"
                   className={styles.saveButton}
-                  disabled={saving || customers.length === 0}
+                  disabled={
+                    saving ||
+                    customers.length === 0 ||
+                    selectedSystemPrice === null
+                  }
                 >
                   {saving ? 'جاري الحفظ...' : 'حفظ الاشتراك'}
                 </button>
@@ -666,6 +777,7 @@ const SubscriptionsManagement = () => {
               <button
                 className={styles.closeButton}
                 onClick={() => setSelectedSubscription(null)}
+                type="button"
               >
                 ×
               </button>
@@ -696,8 +808,25 @@ const SubscriptionsManagement = () => {
                 </div>
 
                 <div className={styles.detailItem}>
-                  <span>قيمة الاشتراك</span>
-                  <strong>{Number(selectedSubscription.price).toLocaleString('en-US')} ريال</strong>
+                  <span>السعر الأساسي</span>
+                  <strong>{formatPrice(selectedSubscription.price)}</strong>
+                </div>
+
+                <div className={styles.detailItem}>
+                  <span>قيمة الخصم</span>
+                  <strong className={styles.discountValue}>
+                    {formatPrice(selectedSubscription.discount_amount)}
+                  </strong>
+                </div>
+
+                <div className={styles.detailItem}>
+                  <span>السعر النهائي</span>
+                  <strong className={styles.finalDetailPrice}>
+                    {formatPrice(
+                      selectedSubscription.final_price ??
+                      selectedSubscription.price
+                    )}
+                  </strong>
                 </div>
 
                 <div className={styles.detailItem}>
@@ -706,7 +835,7 @@ const SubscriptionsManagement = () => {
                 </div>
 
                 <div className={styles.detailItem}>
-                  <span>تاريخ التفعيل</span>
+                  <span>تاريخ البداية</span>
                   <strong>{formatDate(selectedSubscription.start_date)}</strong>
                 </div>
 
@@ -730,7 +859,11 @@ const SubscriptionsManagement = () => {
 
                 <div className={styles.detailItem}>
                   <span>تاريخ إنشاء السجل</span>
-                  <strong>{formatDate(selectedSubscription.created_at?.slice(0, 10))}</strong>
+                  <strong>
+                    {formatDate(
+                      selectedSubscription.created_at?.slice(0, 10)
+                    )}
+                  </strong>
                 </div>
               </div>
 
@@ -753,7 +886,6 @@ const SubscriptionsManagement = () => {
           </div>
         </div>
       )}
-
     </div>
   );
 };

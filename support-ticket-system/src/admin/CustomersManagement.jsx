@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+
 import {
   FaUsers,
   FaSearch,
@@ -16,6 +17,16 @@ import {
 
 import { supabase } from '../lib/supabaseClient';
 import styles from './CustomersManagement.module.css';
+import { logActivity } from '../lib/activityLogger';
+
+const EMAIL_DOMAIN = '@demo.com';
+
+const initialForm = {
+  full_name: '',
+  username: '',
+  email: '',
+  phone: '',
+};
 
 function CustomersManagement() {
   const [customers, setCustomers] = useState([]);
@@ -30,13 +41,6 @@ function CustomersManagement() {
 
   const [successMessage, setSuccessMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
-
-  const initialForm = {
-    full_name: '',
-    username: '',
-    email: '',
-    phone: '',
-  };
 
   const [formData, setFormData] = useState(initialForm);
 
@@ -53,16 +57,21 @@ function CustomersManagement() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, username, full_name, phone, role, created_at')
+        .select(
+          'id, username, full_name, email, phone, role, created_at'
+        )
         .eq('role', 'customer')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
       setCustomers(data || []);
+
     } catch (error) {
       console.error('Customers loading error:', error);
-      setErrorMessage('حدث خطأ أثناء تحميل بيانات العملاء');
+      setErrorMessage(
+        error.message || 'حدث خطأ أثناء تحميل بيانات العملاء.'
+      );
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -83,6 +92,7 @@ function CustomersManagement() {
       [
         customer.full_name,
         customer.username,
+        customer.email,
         customer.phone,
       ].some((value) =>
         String(value || '').toLowerCase().includes(search)
@@ -98,6 +108,14 @@ function CustomersManagement() {
       ...prev,
       [name]: value,
     }));
+  };
+
+  // فتح نموذج الإضافة
+  const openAddModal = () => {
+    setErrorMessage('');
+    setSuccessMessage('');
+    setFormData(initialForm);
+    setShowAddModal(true);
   };
 
   // إغلاق نموذج الإضافة
@@ -118,21 +136,30 @@ function CustomersManagement() {
 
     const full_name = formData.full_name.trim();
     const username = formData.username.trim();
-    const email = formData.email.trim().toLowerCase();
+    const emailPrefix = formData.email.trim().toLowerCase();
     const phone = formData.phone.trim();
 
-    if (!full_name || !username || !email || !phone) {
-      setErrorMessage('يرجى تعبئة جميع الحقول');
+    if (!full_name || !username || !emailPrefix || !phone) {
+      setErrorMessage('يرجى تعبئة جميع الحقول.');
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setErrorMessage('يرجى إدخال بريد إلكتروني صحيح');
+    // التحقق من بداية البريد
+    if (!/^[a-z0-9._-]+$/.test(emailPrefix)) {
+      setErrorMessage(
+        'بداية البريد يجب أن تحتوي على أحرف إنجليزية أو أرقام أو . _ - فقط.'
+      );
       return;
     }
 
+    // إنشاء البريد تلقائيًا
+    const email = `${emailPrefix}${EMAIL_DOMAIN}`;
+
+    // التحقق من رقم الجوال
     if (!/^05\d{8}$/.test(phone)) {
-      setErrorMessage('رقم الجوال يجب أن يبدأ بـ 05 ويتكون من 10 أرقام');
+      setErrorMessage(
+        'رقم الجوال يجب أن يبدأ بـ 05 ويتكون من 10 أرقام.'
+      );
       return;
     }
 
@@ -154,25 +181,32 @@ function CustomersManagement() {
 
       if (error) {
         throw new Error(
-          data?.error || error.message || 'تعذر إنشاء الحساب'
+          data?.error || error.message || 'تعذر إنشاء الحساب.'
         );
       }
 
-      if (data?.error) {
-        throw new Error(data.error);
+      if (!data?.success) {
+        throw new Error(
+          data?.error || 'تعذر إنشاء حساب العميل.'
+        );
       }
-
-      setSuccessMessage('تمت إضافة العميل بنجاح');
+       await logActivity({
+  action: 'create',
+  entityType: 'customer',
+  description: `تمت إضافة العميل ${full_name} إلى النظام`,
+});
+      setSuccessMessage('تمت إضافة العميل بنجاح.');
 
       setFormData(initialForm);
       setShowAddModal(false);
 
       await fetchCustomers(true);
+
     } catch (error) {
       console.error('Add customer error:', error);
 
       setErrorMessage(
-        error.message || 'حدث خطأ أثناء إضافة العميل'
+        error.message || 'حدث خطأ أثناء إضافة العميل.'
       );
     } finally {
       setSaving(false);
@@ -183,7 +217,11 @@ function CustomersManagement() {
   const formatDate = (date) => {
     if (!date) return 'غير متوفر';
 
-    return new Date(date).toLocaleDateString('ar-SA');
+    return new Date(date).toLocaleDateString('ar-SA', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
   };
 
   return (
@@ -193,27 +231,26 @@ function CustomersManagement() {
       <div className={styles.pageHeader}>
         <div>
           <h2>إدارة العملاء</h2>
-          <p>عرض وإدارة حسابات العملاء المسجلين في النظام.</p>
+          <p>
+            عرض وإدارة حسابات العملاء المسجلين في النظام.
+          </p>
         </div>
 
         <div className={styles.headerActions}>
           <button
+            type="button"
             className={styles.refreshButton}
             onClick={() => fetchCustomers(true)}
             disabled={refreshing}
-            type="button"
           >
             <FaSyncAlt className={refreshing ? styles.spinning : ''} />
             تحديث
           </button>
 
           <button
-            className={styles.addButton}
-            onClick={() => {
-              setErrorMessage('');
-              setShowAddModal(true);
-            }}
             type="button"
+            className={styles.addButton}
+            onClick={openAddModal}
           >
             <FaPlus />
             إضافة عميل
@@ -226,6 +263,7 @@ function CustomersManagement() {
         <div className={styles.successMessage}>
           <FaCheckCircle />
           {successMessage}
+
           <button
             type="button"
             onClick={() => setSuccessMessage('')}
@@ -247,7 +285,7 @@ function CustomersManagement() {
         <div className={styles.statCard}>
           <div className={styles.statInfo}>
             <span>إجمالي العملاء</span>
-            <h3>{customers.length}</h3>
+            <h3>{loading ? '...' : customers.length}</h3>
           </div>
 
           <div className={styles.statIcon}>
@@ -270,7 +308,7 @@ function CustomersManagement() {
 
             <input
               type="text"
-              placeholder="ابحث بالاسم أو اسم المستخدم أو الجوال..."
+              placeholder="ابحث بالاسم أو اسم المستخدم أو البريد أو الجوال..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -281,6 +319,10 @@ function CustomersManagement() {
           <div className={styles.stateMessage}>
             جاري تحميل بيانات العملاء...
           </div>
+        ) : errorMessage && customers.length === 0 ? (
+          <div className={styles.stateMessage}>
+            تعذر تحميل بيانات العملاء.
+          </div>
         ) : (
           <>
             {filteredCustomers.length === 0 ? (
@@ -290,10 +332,12 @@ function CustomersManagement() {
             ) : (
               <div className={styles.tableWrapper}>
                 <table className={styles.customersTable}>
+
                   <thead>
                     <tr>
                       <th>العميل</th>
                       <th>اسم المستخدم</th>
+                      <th>البريد الإلكتروني</th>
                       <th>رقم الجوال</th>
                       <th>تاريخ التسجيل</th>
                       <th>الإجراء</th>
@@ -303,6 +347,7 @@ function CustomersManagement() {
                   <tbody>
                     {filteredCustomers.map((customer) => (
                       <tr key={customer.id}>
+
                         <td>
                           <div className={styles.customerName}>
                             <div className={styles.avatar}>
@@ -315,25 +360,37 @@ function CustomersManagement() {
                           </div>
                         </td>
 
-                        <td>{customer.username || '-'}</td>
+                        <td>
+                          {customer.username || '-'}
+                        </td>
 
-                        <td>{customer.phone || '-'}</td>
+                        <td dir="ltr">
+                          {customer.email || '-'}
+                        </td>
 
-                        <td>{formatDate(customer.created_at)}</td>
+                        <td>
+                          {customer.phone || '-'}
+                        </td>
+
+                        <td>
+                          {formatDate(customer.created_at)}
+                        </td>
 
                         <td>
                           <button
-                            className={styles.detailsButton}
                             type="button"
+                            className={styles.detailsButton}
                             onClick={() => setSelectedCustomer(customer)}
                           >
                             <FaEye />
                             التفاصيل
                           </button>
                         </td>
+
                       </tr>
                     ))}
                   </tbody>
+
                 </table>
               </div>
             )}
@@ -343,6 +400,7 @@ function CustomersManagement() {
         <div className={styles.tableFooter}>
           إجمالي النتائج: {filteredCustomers.length}
         </div>
+
       </section>
 
       {/* نافذة إضافة عميل */}
@@ -355,6 +413,7 @@ function CustomersManagement() {
             className={styles.detailsModal}
             onClick={(e) => e.stopPropagation()}
           >
+
             <div className={styles.modalHeader}>
               <div>
                 <h3>إضافة عميل جديد</h3>
@@ -362,16 +421,19 @@ function CustomersManagement() {
               </div>
 
               <button
+                type="button"
                 className={styles.closeButton}
                 onClick={closeAddModal}
-                type="button"
+                disabled={saving}
               >
                 <FaTimes />
               </button>
             </div>
 
             <form onSubmit={handleAddCustomer}>
+
               <div className={styles.modalBody}>
+
                 {errorMessage && (
                   <div className={styles.errorMessage}>
                     <FaExclamationCircle />
@@ -406,15 +468,25 @@ function CustomersManagement() {
                   </label>
 
                   <label className={styles.formField}>
-                    البريد الإلكتروني
-                    <input
-                      type="email"
-                      name="email"
-                      value={formData.email}
-                      onChange={handleChange}
-                      placeholder="example@email.com"
-                      required
-                    />
+                    بداية البريد الإلكتروني
+
+                    <div className={styles.emailInput}>
+                      <input
+                        type="text"
+                        name="email"
+                        value={formData.email}
+                        onChange={handleChange}
+                        placeholder="customer"
+                        dir="ltr"
+                        required
+                      />
+
+                      <span>@demo.com</span>
+                    </div>
+
+                    <small>
+                      سيتم إضافة النطاق تلقائيًا.
+                    </small>
                   </label>
 
                   <label className={styles.formField}>
@@ -426,6 +498,7 @@ function CustomersManagement() {
                       onChange={handleChange}
                       placeholder="05xxxxxxxx"
                       maxLength={10}
+                      inputMode="numeric"
                       required
                     />
                   </label>
@@ -434,8 +507,12 @@ function CustomersManagement() {
 
                 <div className={styles.passwordNotice}>
                   <FaCheckCircle />
-                  سيتم إنشاء الحساب بكلمة المرور الافتراضية المعتمدة.
+                  <span>
+                    سيتم إنشاء الحساب بكلمة المرور الموحدة:
+                    {' '}Demo@123456
+                  </span>
                 </div>
+
               </div>
 
               <div className={styles.modalFooter}>
@@ -453,9 +530,12 @@ function CustomersManagement() {
                   className={styles.addButton}
                   disabled={saving}
                 >
-                  {saving ? 'جاري إنشاء الحساب...' : 'إنشاء الحساب'}
+                  {saving
+                    ? 'جارٍ إنشاء الحساب...'
+                    : 'إنشاء الحساب'}
                 </button>
               </div>
+
             </form>
           </div>
         </div>
@@ -471,34 +551,54 @@ function CustomersManagement() {
             className={styles.detailsModal}
             onClick={(e) => e.stopPropagation()}
           >
+
             <div className={styles.modalHeader}>
               <h3>تفاصيل العميل</h3>
 
               <button
+                type="button"
                 className={styles.closeButton}
                 onClick={() => setSelectedCustomer(null)}
-                type="button"
               >
                 <FaTimes />
               </button>
             </div>
 
             <div className={styles.modalBody}>
+
               <div className={styles.profileSection}>
                 <div className={styles.largeAvatar}>
                   {selectedCustomer.full_name?.charAt(0) || 'ع'}
                 </div>
 
-                <h3>{selectedCustomer.full_name || 'بدون اسم'}</h3>
-                <span className={styles.roleBadge}>عميل</span>
+                <h3>
+                  {selectedCustomer.full_name || 'بدون اسم'}
+                </h3>
+
+                <span className={styles.roleBadge}>
+                  عميل
+                </span>
               </div>
 
               <div className={styles.detailsGrid}>
+
                 <div className={styles.detailItem}>
                   <FaIdCard />
                   <div>
                     <span>اسم المستخدم</span>
-                    <strong>{selectedCustomer.username || '-'}</strong>
+                    <strong>
+                      {selectedCustomer.username || '-'}
+                    </strong>
+                  </div>
+                </div>
+
+                <div className={styles.detailItem}>
+                  <FaEnvelope />
+                  <div>
+                    <span>البريد الإلكتروني</span>
+                    <strong dir="ltr">
+                      {selectedCustomer.email || '-'}
+                    </strong>
                   </div>
                 </div>
 
@@ -506,7 +606,9 @@ function CustomersManagement() {
                   <FaPhone />
                   <div>
                     <span>رقم الجوال</span>
-                    <strong>{selectedCustomer.phone || '-'}</strong>
+                    <strong>
+                      {selectedCustomer.phone || '-'}
+                    </strong>
                   </div>
                 </div>
 
@@ -514,12 +616,14 @@ function CustomersManagement() {
                   <FaUser />
                   <div>
                     <span>معرف الحساب</span>
-                    <strong>{selectedCustomer.id}</strong>
+                    <strong dir="ltr">
+                      {selectedCustomer.id}
+                    </strong>
                   </div>
                 </div>
 
                 <div className={styles.detailItem}>
-                  <FaEnvelope />
+                  <FaCalendarAlt />
                   <div>
                     <span>تاريخ التسجيل</span>
                     <strong>
@@ -527,18 +631,20 @@ function CustomersManagement() {
                     </strong>
                   </div>
                 </div>
+
               </div>
             </div>
 
             <div className={styles.modalFooter}>
               <button
+                type="button"
                 className={styles.cancelButton}
                 onClick={() => setSelectedCustomer(null)}
-                type="button"
               >
                 إغلاق
               </button>
             </div>
+
           </div>
         </div>
       )}

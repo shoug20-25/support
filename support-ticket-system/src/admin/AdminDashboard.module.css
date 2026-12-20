@@ -1,7 +1,3 @@
-/* ==============================
-   Main Layout
-================================ */
-
 .layout {
   display: flex;
   flex-direction: row;
@@ -603,5 +599,68 @@
 
   .headerLeft {
     gap: 10px;
+  }
+}
+/* Dashboard refresh button */
+.pageHeading .viewAll {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.pageHeading .viewAll:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Dashboard error */
+.dashboardError {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 15px 18px;
+  margin-bottom: 20px;
+  background: #fff1f0;
+  border: 1px solid #ffc9c5;
+  border-radius: 12px;
+  color: #b42318;
+}
+
+.dashboardError p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.dashboardError button {
+  border: 0;
+  border-radius: 8px;
+  padding: 9px 15px;
+  background: #b42318;
+  color: white;
+  cursor: pointer;
+}
+
+/* Dynamic progress bar */
+.progressTrack {
+  display: flex;
+  overflow: hidden;
+}
+
+.progressNew,
+.progressWorking,
+.progressClosed {
+  flex-shrink: 0;
+  transition: width 0.4s ease;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .dashboardError {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }

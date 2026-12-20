@@ -14,6 +14,7 @@ import {
 
 import styles from './EmployeeTicketDetails.module.css';
 import { supabase } from '../lib/supabaseClient';
+import { logActivity } from '../lib/activityLogger';
 
 function EmployeeTicketDetails() {
   const { id } = useParams();
@@ -182,93 +183,123 @@ function EmployeeTicketDetails() {
   }, [loadTicket]);
 
   // تغيير حالة التذكرة
-  const handleStatusChange = async (event) => {
-    if (!ticket || !employeeId) return;
+// تغيير حالة التذكرة
+const handleStatusChange = async (event) => {
+  if (!ticket || !employeeId) return;
 
-    const newStatus = event.target.value;
+  const newStatus = event.target.value;
 
-    const allowedTransitions = {
-      new: ['inProgress'],
-      inProgress: ['resolved'],
+  const allowedTransitions = {
+    new: ['inProgress'],
+    inProgress: ['resolved'],
+  };
+
+  if (!allowedTransitions[ticket.status]?.includes(newStatus)) {
+    return;
+  }
+
+  try {
+    setError('');
+    setSuccessMessage('');
+
+    const now = new Date().toISOString();
+
+    const updates = {
+      status: newStatus,
+      updated_at: now,
     };
 
-    if (!allowedTransitions[ticket.status]?.includes(newStatus)) {
-      return;
+    if (newStatus === 'inProgress') {
+      updates.started_at = ticket.startedAt || now;
     }
 
-    try {
-      setError('');
-      setSuccessMessage('');
-
-      const now = new Date().toISOString();
-
-      const updates = {
-        status: newStatus,
-        updated_at: now,
-      };
-
-      if (newStatus === 'inProgress') {
-        updates.started_at = ticket.startedAt || now;
-      }
-
-      if (newStatus === 'resolved') {
-        updates.resolved_at = now;
-        updates.handled_by_employee_id = employeeId;
-      }
-
-      const { error: updateError } = await supabase
-        .from('tickets')
-        .update(updates)
-        .eq('id', id)
-        .eq('assigned_employee_id', employeeId);
-
-      if (updateError) throw updateError;
-
-      setSuccessMessage('تم تحديث حالة التذكرة بنجاح');
-      await loadTicket();
-    } catch (err) {
-      console.error('Updating ticket status error:', err);
-      setError(err.message || 'تعذر تحديث حالة التذكرة');
+    if (newStatus === 'resolved') {
+      updates.resolved_at = now;
+      updates.handled_by_employee_id = employeeId;
     }
-  };
+
+    const { error: updateError } = await supabase
+      .from('tickets')
+      .update(updates)
+      .eq('id', id)
+      .eq('assigned_employee_id', employeeId);
+
+    if (updateError) throw updateError;
+
+    // تسجيل النشاط بعد نجاح تحديث الحالة
+    const statusNames = {
+      new: 'جديدة',
+      inProgress: 'قيد المعالجة',
+      resolved: 'تمت المعالجة',
+      closed: 'مغلقة',
+    };
+
+    await logActivity({
+      action: 'update_status',
+      entityType: 'ticket',
+      entityId: id,
+      description: `قام الموظف ${employeeName} بتغيير حالة التذكرة #${id} إلى ${statusNames[newStatus]}`,
+    });
+
+    setSuccessMessage('تم تحديث حالة التذكرة بنجاح');
+
+    await loadTicket();
+
+  } catch (err) {
+    console.error('Updating ticket status error:', err);
+    setError(err.message || 'تعذر تحديث حالة التذكرة');
+  }
+};
 
   // إرسال رد الموظف
-  const handleReply = async (event) => {
-    event.preventDefault();
+  // إرسال رد الموظف
+const handleReply = async (event) => {
+  event.preventDefault();
 
-    if (!reply.trim()) {
-      setError('اكتب الرد قبل الإرسال');
-      return;
-    }
+  if (!reply.trim()) {
+    setError('اكتب الرد قبل الإرسال');
+    return;
+  }
 
-    if (ticket.status !== 'inProgress') {
-      setError('لا يمكن إرسال رد إلا أثناء معالجة التذكرة');
-      return;
-    }
+  if (ticket.status !== 'inProgress') {
+    setError('لا يمكن إرسال رد إلا أثناء معالجة التذكرة');
+    return;
+  }
 
-    try {
-      setError('');
-      setSuccessMessage('');
+  try {
+    setError('');
+    setSuccessMessage('');
 
-      const { error: insertError } = await supabase
-        .from('responses')
-        .insert({
-          ticket_id: id,
-          author_id: employeeId,
-          message: reply.trim(),
-        });
+    const replyMessage = reply.trim();
 
-      if (insertError) throw insertError;
+    const { error: insertError } = await supabase
+      .from('responses')
+      .insert({
+        ticket_id: id,
+        author_id: employeeId,
+        message: replyMessage,
+      });
 
-      setReply('');
-      setSuccessMessage('تم إرسال الرد بنجاح');
+    if (insertError) throw insertError;
 
-      await loadTicket();
-    } catch (err) {
-      console.error('Sending reply error:', err);
-      setError(err.message || 'تعذر إرسال الرد');
-    }
-  };
+    // تسجيل النشاط بعد نجاح إرسال الرد
+    await logActivity({
+      action: 'reply',
+      entityType: 'ticket',
+      entityId: id,
+      description: `قام الموظف ${employeeName} بإضافة رد على التذكرة #${id}`,
+    });
+
+    setReply('');
+    setSuccessMessage('تم إرسال الرد بنجاح');
+
+    await loadTicket();
+
+  } catch (err) {
+    console.error('Sending reply error:', err);
+    setError(err.message || 'تعذر إرسال الرد');
+  }
+};
 
   // تنسيق التاريخ
   const formatDate = (date) => {

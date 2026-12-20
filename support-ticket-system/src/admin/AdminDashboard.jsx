@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import {
@@ -9,11 +9,11 @@ import {
   FaCreditCard,
   FaChartLine,
   FaCog,
-  FaArrowUp,
-  FaArrowDown,
   FaClock,
   FaCheckCircle,
   FaExclamationCircle,
+  FaSyncAlt,
+  FaClipboardList,
 } from 'react-icons/fa';
 
 import { supabase } from '../lib/supabaseClient';
@@ -29,6 +29,7 @@ import CustomersManagement from './CustomersManagement';
 import SubscriptionsManagement from './SubscriptionsManagement';
 import ReportsManagement from './ReportsManagement';
 import SettingsManagement from './SettingsManagement';
+import ActivityLogs from './ActivityLogs';
 
 function AdminDashboard() {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
@@ -38,11 +39,24 @@ function AdminDashboard() {
 
   const username = localStorage.getItem('username') || 'admin';
 
-  // إدارة الصفحة والقائمة الجانبية
   const [activePage, setActivePage] = useState('dashboard');
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // عناصر القائمة الجانبية
+  // بيانات لوحة التحكم
+  const [dashboardData, setDashboardData] = useState({
+    totalTickets: 0,
+    newTickets: 0,
+    inProgressTickets: 0,
+    resolvedTickets: 0,
+    closedTickets: 0,
+    employees: 0,
+    customers: 0,
+    latestTickets: [],
+  });
+
+  const [loading, setLoading] = useState(true);
+  const [dashboardError, setDashboardError] = useState('');
+
   const menuItems = [
     { id: 'dashboard', label: 'لوحة التحكم', icon: FaChartPie },
     { id: 'tickets', label: 'إدارة التذاكر', icon: FaTicketAlt },
@@ -51,75 +65,166 @@ function AdminDashboard() {
     { id: 'subscriptions', label: 'إدارة الاشتراكات', icon: FaCreditCard },
     { id: 'reports', label: 'التقارير والإحصائيات', icon: FaChartLine },
     { id: 'settings', label: 'الإعدادات', icon: FaCog },
-
+    { id: 'activity', label: 'سجل النشاطات', icon: FaClipboardList },
   ];
 
-  // بيانات الإحصائيات الحالية
-  const stats = [
-    {
-      title: 'إجمالي التذاكر',
-      value: '1,248',
-      change: '+12.5%',
-      icon: FaTicketAlt,
-      color: 'blue',
-      positive: true,
-    },
-    {
-      title: 'التذاكر الجديدة',
-      value: '86',
-      change: '+8.2%',
-      icon: FaExclamationCircle,
-      color: 'orange',
-      positive: true,
-    },
-    {
-      title: 'قيد المعالجة',
-      value: '214',
-      change: '-3.4%',
-      icon: FaClock,
-      color: 'purple',
-      positive: false,
-    },
-    {
-      title: 'التذاكر المغلقة',
-      value: '948',
-      change: '+15.8%',
-      icon: FaCheckCircle,
-      color: 'green',
-      positive: true,
-    },
-  ];
+  // جلب بيانات لوحة التحكم
+  const loadDashboardData = async () => {
+    setLoading(true);
+    setDashboardError('');
 
-  // أحدث التذاكر الحالية
-  const tickets = [
-    {
-      id: '#1044',
-      customer: 'شركة النور',
-      subject: 'مشكلة في تسجيل الدخول',
-      employee: 'أحمد الغامدي',
-      priority: 'عاجلة',
-      status: 'جديدة',
-      statusType: 'new',
-    },
-    {
-      id: '#1043',
-      customer: 'مؤسسة الأفق',
-      subject: 'طلب تحديث البيانات',
-      employee: 'ريم الحربي',
-      priority: 'متوسطة',
-      status: 'قيد المعالجة',
-      statusType: 'progress',
-    },
-    {
-      id: '#1042',
-      customer: 'متجر الواحة',
-      subject: 'مشكلة في النظام',
-      employee: 'نواف القحطاني',
-      priority: 'منخفضة',
-      status: 'مغلقة',
-      statusType: 'closed',
-    },
-  ];
+    try {
+      const [
+        ticketsResult,
+        profilesResult,
+      ] = await Promise.all([
+        supabase
+          .from('tickets')
+          .select(`
+            id,
+            customer_id,
+            assigned_employee_id,
+            handled_by_employee_id,
+            title,
+            priority,
+            status,
+            created_at
+          `)
+          .order('created_at', { ascending: false }),
+
+        supabase
+          .from('profiles')
+          .select('id, full_name, username, role'),
+      ]);
+
+      if (ticketsResult.error) {
+        throw ticketsResult.error;
+      }
+
+      if (profilesResult.error) {
+        throw profilesResult.error;
+      }
+
+      const tickets = ticketsResult.data || [];
+      const profiles = profilesResult.data || [];
+
+      const profileMap = new Map(
+        profiles.map((profile) => [
+          profile.id,
+          profile.full_name || profile.username || 'غير محدد',
+        ])
+      );
+
+      // حساب حالات التذاكر
+      const newTickets = tickets.filter(
+        (ticket) => ticket.status === 'new'
+      ).length;
+
+      const inProgressTickets = tickets.filter(
+        (ticket) => ticket.status === 'inProgress'
+      ).length;
+
+      const resolvedTickets = tickets.filter(
+        (ticket) => ticket.status === 'resolved'
+      ).length;
+
+      const closedTickets = tickets.filter(
+        (ticket) => ticket.status === 'closed'
+      ).length;
+
+      // أحدث خمس تذاكر
+      const latestTickets = tickets.slice(0, 5).map((ticket) => ({
+        id: ticket.id,
+        customer:
+          profileMap.get(ticket.customer_id) || 'غير محدد',
+        subject: ticket.title || 'بدون عنوان',
+        employee:
+          profileMap.get(
+            ticket.assigned_employee_id ||
+            ticket.handled_by_employee_id
+          ) || 'غير مسندة',
+        priority: getPriorityLabel(ticket.priority),
+        status: getStatusLabel(ticket.status),
+        statusType: getStatusType(ticket.status),
+      }));
+
+      setDashboardData({
+        totalTickets: tickets.length,
+        newTickets,
+        inProgressTickets,
+        resolvedTickets,
+        closedTickets,
+        employees: profiles.filter(
+          (profile) => profile.role === 'employee'
+        ).length,
+        customers: profiles.filter(
+          (profile) => profile.role === 'customer'
+        ).length,
+        latestTickets,
+      });
+
+    } catch (error) {
+      console.error('Dashboard loading error:', error);
+
+      setDashboardError(
+        error.message || 'حدث خطأ أثناء تحميل بيانات لوحة التحكم.'
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // ترجمة الأولوية
+  const getPriorityLabel = (priority) => {
+    const priorities = {
+      high: 'عالية',
+      medium: 'متوسطة',
+      low: 'منخفضة',
+    };
+
+    return priorities[priority] || 'غير محددة';
+  };
+
+  // ترجمة الحالة
+  const getStatusLabel = (status) => {
+    const statuses = {
+      new: 'جديدة',
+      inProgress: 'قيد المعالجة',
+      resolved: 'تمت المعالجة',
+      closed: 'مغلقة',
+    };
+
+    return statuses[status] || 'غير محددة';
+  };
+
+  // تحديد تنسيق الحالة
+  const getStatusType = (status) => {
+    const types = {
+      new: 'new',
+      inProgress: 'progress',
+      resolved: 'resolved',
+      closed: 'closed',
+    };
+
+    return types[status] || 'closed';
+  };
+
+  useEffect(() => {
+    loadDashboardData();
+  }, []);
+
+  // إجمالي التذاكر التي تظهر في ملخص الحالات
+  const totalStatusTickets =
+    dashboardData.newTickets +
+    dashboardData.inProgressTickets +
+    dashboardData.resolvedTickets +
+    dashboardData.closedTickets;
+
+  const getPercentage = (value) => {
+    if (!totalStatusTickets) return 0;
+
+    return (value / totalStatusTickets) * 100;
+  };
 
   // تسجيل الخروج
   const handleLogout = async () => {
@@ -137,16 +242,42 @@ function AdminDashboard() {
     navigate('/login', { replace: true });
   };
 
-  // تغيير القسم وإغلاق القائمة على الجوال
+  // تغيير القسم
   const handlePageChange = (page) => {
     setActivePage(page);
     setMenuOpen(false);
   };
 
+  const stats = [
+    {
+      title: 'إجمالي التذاكر',
+      value: dashboardData.totalTickets,
+      icon: FaTicketAlt,
+      color: 'blue',
+    },
+    {
+      title: 'التذاكر الجديدة',
+      value: dashboardData.newTickets,
+      icon: FaExclamationCircle,
+      color: 'orange',
+    },
+    {
+      title: 'قيد المعالجة',
+      value: dashboardData.inProgressTickets,
+      icon: FaClock,
+      color: 'purple',
+    },
+    {
+      title: 'التذاكر المغلقة',
+      value: dashboardData.closedTickets,
+      icon: FaCheckCircle,
+      color: 'green',
+    },
+  ];
+
   return (
     <div className={styles.layout} dir="rtl">
 
-      {/* القائمة الجانبية */}
       <AdminSidebar
         menuItems={menuItems}
         activePage={activePage}
@@ -156,21 +287,18 @@ function AdminDashboard() {
         onLogout={() => setShowLogoutModal(true)}
       />
 
-      {/* المحتوى الرئيسي */}
       <main className={styles.main}>
 
-        {/* Header */}
         <AdminHeader
           username={username}
           onMenuClick={() => setMenuOpen(true)}
         />
 
-        {/* Dashboard Content */}
         <div className={styles.content}>
 
-          {/* لوحة التحكم */}
           {activePage === 'dashboard' && (
             <>
+
               {/* عنوان الصفحة */}
               <div className={styles.pageHeading}>
                 <div>
@@ -180,12 +308,27 @@ function AdminDashboard() {
                   </p>
                 </div>
 
-                <span className={styles.dateLabel}>
-                  لوحة الإدارة
-                </span>
+                <button
+                  type="button"
+                  className={styles.viewAll}
+                  onClick={loadDashboardData}
+                  disabled={loading}
+                >
+                  <FaSyncAlt />
+                  تحديث البيانات
+                </button>
               </div>
 
-              {/* بطاقات الإحصائيات */}
+              {dashboardError && (
+                <div className={styles.dashboardError}>
+                  <p>{dashboardError}</p>
+                  <button onClick={loadDashboardData}>
+                    إعادة المحاولة
+                  </button>
+                </div>
+              )}
+
+              {/* الإحصائيات */}
               <section className={styles.statsGrid}>
                 {stats.map((stat) => {
                   const Icon = stat.icon;
@@ -201,25 +344,15 @@ function AdminDashboard() {
                         >
                           <Icon />
                         </div>
-
-                        <span
-                          className={`${styles.change} ${
-                            stat.positive
-                              ? styles.up
-                              : styles.down
-                          }`}
-                        >
-                          {stat.positive
-                            ? <FaArrowUp />
-                            : <FaArrowDown />
-                          }
-
-                          {stat.change}
-                        </span>
                       </div>
 
                       <p>{stat.title}</p>
-                      <h3>{stat.value}</h3>
+
+                      <h3>
+                        {loading
+                          ? '...'
+                          : stat.value.toLocaleString('en-US')}
+                      </h3>
                     </div>
                   );
                 })}
@@ -238,30 +371,71 @@ function AdminDashboard() {
                   </div>
 
                   <div className={styles.ticketSummary}>
+
                     <div className={styles.summaryItem}>
                       <span className={styles.blueDot}></span>
                       <span>جديدة</span>
-                      <strong>86</strong>
+                      <strong>
+                        {dashboardData.newTickets}
+                      </strong>
                     </div>
 
                     <div className={styles.summaryItem}>
                       <span className={styles.orangeDot}></span>
                       <span>قيد المعالجة</span>
-                      <strong>214</strong>
+                      <strong>
+                        {dashboardData.inProgressTickets}
+                      </strong>
+                    </div>
+
+                    <div className={styles.summaryItem}>
+                      <span className={styles.greenDot}></span>
+                      <span>تمت المعالجة</span>
+                      <strong>
+                        {dashboardData.resolvedTickets}
+                      </strong>
                     </div>
 
                     <div className={styles.summaryItem}>
                       <span className={styles.greenDot}></span>
                       <span>مغلقة</span>
-                      <strong>948</strong>
+                      <strong>
+                        {dashboardData.closedTickets}
+                      </strong>
                     </div>
+
                   </div>
 
                   <div className={styles.progressTrack}>
-                    <div className={styles.progressNew}></div>
-                    <div className={styles.progressWorking}></div>
-                    <div className={styles.progressClosed}></div>
+                    <div
+                      className={styles.progressNew}
+                      style={{
+                        width: `${getPercentage(
+                          dashboardData.newTickets
+                        )}%`,
+                      }}
+                    />
+
+                    <div
+                      className={styles.progressWorking}
+                      style={{
+                        width: `${getPercentage(
+                          dashboardData.inProgressTickets
+                        )}%`,
+                      }}
+                    />
+
+                    <div
+                      className={styles.progressClosed}
+                      style={{
+                        width: `${getPercentage(
+                          dashboardData.resolvedTickets +
+                          dashboardData.closedTickets
+                        )}%`,
+                      }}
+                    />
                   </div>
+
                 </div>
 
                 {/* إحصائيات المستخدمين */}
@@ -274,13 +448,19 @@ function AdminDashboard() {
                   </div>
 
                   <div className={styles.userStats}>
+
                     <div>
                       <div className={styles.userStatIcon}>
                         <FaUsers />
                       </div>
 
                       <span>الموظفون</span>
-                      <strong>24</strong>
+
+                      <strong>
+                        {loading
+                          ? '...'
+                          : dashboardData.employees}
+                      </strong>
                     </div>
 
                     <div>
@@ -289,8 +469,14 @@ function AdminDashboard() {
                       </div>
 
                       <span>العملاء</span>
-                      <strong>312</strong>
+
+                      <strong>
+                        {loading
+                          ? '...'
+                          : dashboardData.customers}
+                      </strong>
                     </div>
+
                   </div>
                 </div>
 
@@ -298,6 +484,7 @@ function AdminDashboard() {
 
               {/* أحدث التذاكر */}
               <section className={styles.panel}>
+
                 <div className={styles.panelHeader}>
                   <div>
                     <h3>أحدث التذاكر</h3>
@@ -314,6 +501,7 @@ function AdminDashboard() {
 
                 <div className={styles.tableWrapper}>
                   <table className={styles.table}>
+
                     <thead>
                       <tr>
                         <th>رقم التذكرة</th>
@@ -326,72 +514,92 @@ function AdminDashboard() {
                     </thead>
 
                     <tbody>
-                      {tickets.map((ticket) => (
-                        <tr key={ticket.id}>
-                          <td>{ticket.id}</td>
-                          <td>{ticket.customer}</td>
-                          <td>{ticket.subject}</td>
-                          <td>{ticket.employee}</td>
-                          <td>{ticket.priority}</td>
 
-                          <td>
-                            <span
-                              className={`${styles.status} ${
-                                styles[ticket.statusType]
-                              }`}
-                            >
-                              {ticket.status}
-                            </span>
+                      {loading ? (
+                        <tr>
+                          <td colSpan="6">
+                            جاري تحميل التذاكر...
                           </td>
                         </tr>
-                      ))}
+                      ) : dashboardData.latestTickets.length > 0 ? (
+                        dashboardData.latestTickets.map((ticket) => (
+                          <tr key={ticket.id}>
+                            <td>#{ticket.id}</td>
+                            <td>{ticket.customer}</td>
+                            <td>{ticket.subject}</td>
+                            <td>{ticket.employee}</td>
+                            <td>{ticket.priority}</td>
+
+                            <td>
+                              <span
+                                className={`${styles.status} ${
+                                  styles[ticket.statusType]
+                                }`}
+                              >
+                                {ticket.status}
+                              </span>
+                            </td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan="6">
+                            لا توجد تذاكر مسجلة حتى الآن.
+                          </td>
+                        </tr>
+                      )}
+
                     </tbody>
                   </table>
                 </div>
+
               </section>
+
             </>
           )}
 
-          {/* إدارة التذاكر */}
-          {activePage === 'tickets' && (
-            <TicketsManagement />
+          {activePage === 'tickets' && <TicketsManagement />}
+
+          {activePage === 'employees' && <EmployeesManagement />}
+
+          {activePage === 'customers' && <CustomersManagement />}
+
+          {activePage === 'subscriptions' && <SubscriptionsManagement />}
+
+          {activePage === 'reports' && <ReportsManagement />}
+
+          {activePage === 'settings' && <SettingsManagement />}
+
+          {activePage === 'activity' && <ActivityLogs />}
+
+          {![
+            'dashboard',
+            'tickets',
+            'employees',
+            'customers',
+            'subscriptions',
+            'reports',
+            'settings',
+          ].includes(activePage) && (
+            <div className={styles.comingSoon}>
+              <div className={styles.comingSoonIcon}>
+                <FaCog />
+              </div>
+
+              <h2>
+                {menuItems.find(
+                  (item) => item.id === activePage
+                )?.label}
+              </h2>
+
+              <p>هذا القسم قيد التجهيز.</p>
+              <span>سيتم توفير هذه الخدمة قريبًا.</span>
+            </div>
           )}
-          {activePage === 'employees' && (
-  <EmployeesManagement />
-)}
-{activePage === 'customers' && (
-  <CustomersManagement />
-)}
-{activePage === 'subscriptions' && (
-  <SubscriptionsManagement />
-)}
-{activePage === 'reports' && (
-  <ReportsManagement />
-)}
-{activePage === 'settings' &&  (<SettingsManagement />)}
-
-          {/* الأقسام الأخرى */}
-          {!['dashboard', 'tickets', 'employees', 'customers', 'subscriptions', 'reports', 'settings'].includes(activePage) && (
-  <div className={styles.comingSoon}>
-    <div className={styles.comingSoonIcon}>
-      <FaCog />
-    </div>
-
-    <h2>
-      {menuItems.find(
-        (item) => item.id === activePage
-      )?.label}
-    </h2>
-
-    <p>هذا القسم قيد التجهيز.</p>
-    <span>سيتم توفير هذه الخدمة قريبًا.</span>
-  </div>
-)}
 
         </div>
       </main>
 
-      {/* نافذة تأكيد تسجيل الخروج */}
       <LogoutModal
         isOpen={showLogoutModal}
         onConfirm={handleLogout}

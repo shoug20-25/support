@@ -16,10 +16,16 @@ import {
 
 import { supabase } from '../lib/supabaseClient';
 import styles from './EmployeesManagement.module.css';
+import { logActivity } from '../lib/activityLogger';
 
-// كلمة المرور الموحدة للموظفين
-// غيّري القيمة إلى كلمة المرور التي اخترتيها
-const EMPLOYEE_DEFAULT_PASSWORD = 'Demo@123456';
+const EMAIL_DOMAIN = '@demo.com';
+
+const initialForm = {
+  full_name: '',
+  username: '',
+  email: '',
+  phone: '',
+};
 
 function EmployeesManagement() {
   const [employees, setEmployees] = useState([]);
@@ -33,12 +39,7 @@ function EmployeesManagement() {
   const [saving, setSaving] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
-  const [formData, setFormData] = useState({
-    full_name: '',
-    username: '',
-    email: '',
-    phone: '',
-  });
+  const [formData, setFormData] = useState(initialForm);
 
   // جلب الموظفين
   const loadEmployees = async () => {
@@ -48,7 +49,9 @@ function EmployeesManagement() {
 
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, username, full_name, phone, role, created_at')
+        .select(
+          'id, username, full_name, email, phone, role, created_at'
+        )
         .eq('role', 'employee')
         .order('created_at', { ascending: false });
 
@@ -57,7 +60,7 @@ function EmployeesManagement() {
       setEmployees(data || []);
     } catch (err) {
       console.error('Employees loading error:', err);
-      setError(err.message || 'حدث خطأ أثناء تحميل الموظفين');
+      setError(err.message || 'حدث خطأ أثناء تحميل الموظفين.');
     } finally {
       setLoading(false);
     }
@@ -77,6 +80,7 @@ function EmployeesManagement() {
       [
         employee.full_name,
         employee.username,
+        employee.email,
         employee.phone,
       ].some((field) =>
         String(field || '').toLowerCase().includes(value)
@@ -105,18 +109,21 @@ function EmployeesManagement() {
     }));
   };
 
+  // فتح نافذة الإضافة
+  const openAddModal = () => {
+    setError('');
+    setSuccessMessage('');
+    setFormData(initialForm);
+    setShowAddModal(true);
+  };
+
   // إغلاق نافذة الإضافة
   const closeAddModal = () => {
     if (saving) return;
 
     setShowAddModal(false);
-
-    setFormData({
-      full_name: '',
-      username: '',
-      email: '',
-      phone: '',
-    });
+    setFormData(initialForm);
+    setError('');
   };
 
   // إضافة موظف جديد
@@ -128,29 +135,30 @@ function EmployeesManagement() {
 
     const fullName = formData.full_name.trim();
     const username = formData.username.trim();
-    const email = formData.email.trim().toLowerCase();
+    const emailPrefix = formData.email.trim().toLowerCase();
     const phone = formData.phone.trim();
 
-    if (!fullName || !username || !email || !phone) {
+    if (!fullName || !username || !emailPrefix || !phone) {
       setError('يرجى تعبئة جميع الحقول.');
       return;
     }
 
-    if (!/^[^\s@]+@demo\.com$/i.test(email)) {
-      setError('يجب أن ينتهي البريد الإلكتروني بـ @demo.com');
+    // التحقق من بداية البريد
+    if (!/^[a-z0-9._-]+$/.test(emailPrefix)) {
+      setError(
+        'بداية البريد يجب أن تحتوي على أحرف إنجليزية أو أرقام أو . _ - فقط.'
+      );
       return;
     }
 
+    // إنشاء البريد تلقائيًا
+    const email = `${emailPrefix}${EMAIL_DOMAIN}`;
+
+    // التحقق من رقم الجوال
     if (!/^05\d{8}$/.test(phone)) {
-      setError('رقم الجوال يجب أن يبدأ بـ 05 ويتكون من 10 أرقام.');
-      return;
-    }
-
-    if (
-      !EMPLOYEE_DEFAULT_PASSWORD ||
-      EMPLOYEE_DEFAULT_PASSWORD.startsWith('CHANGE_ME')
-    ) {
-      setError('حددي كلمة المرور الثابتة للموظفين أولاً في الكود.');
+      setError(
+        'رقم الجوال يجب أن يبدأ بـ 05 ويتكون من 10 أرقام.'
+      );
       return;
     }
 
@@ -172,7 +180,7 @@ function EmployeesManagement() {
 
       if (error) {
         throw new Error(
-          error.message || 'تعذر الاتصال بخدمة إنشاء الحساب.'
+          data?.error || error.message || 'تعذر الاتصال بخدمة إنشاء الحساب.'
         );
       }
 
@@ -181,16 +189,14 @@ function EmployeesManagement() {
           data?.error || 'تعذر إنشاء حساب الموظف.'
         );
       }
-
+     await logActivity({
+  action: 'create',
+  entityType: 'employee',
+  description: `تمت إضافة الموظف ${fullName} إلى النظام`,
+});
       setSuccessMessage('تمت إضافة الموظف بنجاح.');
 
-      setFormData({
-        full_name: '',
-        username: '',
-        email: '',
-        phone: '',
-      });
-
+      setFormData(initialForm);
       setShowAddModal(false);
 
       await loadEmployees();
@@ -220,18 +226,16 @@ function EmployeesManagement() {
 
         <div className={styles.headerActions}>
           <button
+            type="button"
             className={styles.addButton}
-            onClick={() => {
-              setError('');
-              setSuccessMessage('');
-              setShowAddModal(true);
-            }}
+            onClick={openAddModal}
           >
             <FaPlus />
             إضافة موظف
           </button>
 
           <button
+            type="button"
             className={styles.refreshButton}
             onClick={loadEmployees}
             disabled={loading}
@@ -285,7 +289,7 @@ function EmployeesManagement() {
 
           <input
             type="text"
-            placeholder="ابحث بالاسم أو اسم المستخدم أو رقم الجوال..."
+            placeholder="ابحث بالاسم أو اسم المستخدم أو البريد أو الجوال..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -316,6 +320,7 @@ function EmployeesManagement() {
                 <tr>
                   <th>الموظف</th>
                   <th>اسم المستخدم</th>
+                  <th>البريد الإلكتروني</th>
                   <th>رقم الجوال</th>
                   <th>تاريخ الانضمام</th>
                   <th>الإجراء</th>
@@ -342,6 +347,10 @@ function EmployeesManagement() {
                       {employee.username || 'غير محدد'}
                     </td>
 
+                    <td dir="ltr">
+                      {employee.email || 'غير محدد'}
+                    </td>
+
                     <td>
                       {employee.phone || 'غير محدد'}
                     </td>
@@ -352,6 +361,7 @@ function EmployeesManagement() {
 
                     <td>
                       <button
+                        type="button"
                         className={styles.detailsButton}
                         onClick={() => setSelectedEmployee(employee)}
                       >
@@ -444,17 +454,25 @@ function EmployeesManagement() {
               </label>
 
               <label>
-                البريد الإلكتروني
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  placeholder="employee@demo.com"
-                  required
-                  dir="ltr"
-                />
-                <small>يجب أن ينتهي البريد بـ @demo.com</small>
+                بداية البريد الإلكتروني
+
+                <div className={styles.emailInput}>
+                  <input
+                    type="text"
+                    name="email"
+                    value={formData.email}
+                    onChange={handleInputChange}
+                    placeholder="employee"
+                    dir="ltr"
+                    required
+                  />
+
+                  <span>@demo.com</span>
+                </div>
+
+                <small>
+                  سيتم إضافة النطاق تلقائيًا.
+                </small>
               </label>
 
               <label>
@@ -466,6 +484,7 @@ function EmployeesManagement() {
                   onChange={handleInputChange}
                   placeholder="05xxxxxxxx"
                   maxLength={10}
+                  inputMode="numeric"
                   required
                 />
               </label>
@@ -473,7 +492,8 @@ function EmployeesManagement() {
               <div className={styles.passwordNotice}>
                 <strong>كلمة المرور</strong>
                 <span>
-                  سيتم تعيين كلمة المرور الموحدة لجميع الموظفين تلقائيًا.
+                  سيتم تعيين كلمة المرور الموحدة تلقائيًا:
+                  {' '}Demo@123456
                 </span>
               </div>
 
@@ -498,7 +518,9 @@ function EmployeesManagement() {
                   className={styles.addButton}
                   disabled={saving}
                 >
-                  {saving ? 'جارٍ إنشاء الحساب...' : 'إنشاء حساب الموظف'}
+                  {saving
+                    ? 'جارٍ إنشاء الحساب...'
+                    : 'إنشاء حساب الموظف'}
                 </button>
               </div>
 
@@ -525,6 +547,7 @@ function EmployeesManagement() {
               </div>
 
               <button
+                type="button"
                 className={styles.closeButton}
                 onClick={() => setSelectedEmployee(null)}
               >
@@ -552,6 +575,16 @@ function EmployeesManagement() {
                   <span>اسم المستخدم</span>
                   <strong>
                     {selectedEmployee.username || 'غير محدد'}
+                  </strong>
+                </div>
+              </div>
+
+              <div className={styles.detailItem}>
+                <FaEnvelope />
+                <div>
+                  <span>البريد الإلكتروني</span>
+                  <strong dir="ltr">
+                    {selectedEmployee.email || 'غير محدد'}
                   </strong>
                 </div>
               </div>
@@ -587,7 +620,10 @@ function EmployeesManagement() {
             </div>
 
             <div className={styles.modalFooter}>
-              <button onClick={() => setSelectedEmployee(null)}>
+              <button
+                type="button"
+                onClick={() => setSelectedEmployee(null)}
+              >
                 إغلاق
               </button>
             </div>

@@ -2,7 +2,10 @@
   width: 100%;
   color: #142c55;
   direction: rtl;
+  box-sizing: border-box;
 }
+
+/* Header */
 
 .pageHeader {
   display: flex;
@@ -39,6 +42,7 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: 0.2s;
 }
 
 .refreshButton {
@@ -168,6 +172,7 @@
   border: 1px solid #d5dee9;
   border-radius: 8px;
   color: #8295a2;
+  box-sizing: border-box;
 }
 
 .searchBox span {
@@ -425,6 +430,11 @@
   color: #8295a2;
   font-size: 27px;
   cursor: pointer;
+  line-height: 1;
+}
+
+.closeButton:hover {
+  color: #cf4b4b;
 }
 
 .closeButton:disabled {
@@ -473,9 +483,11 @@
   border-color: #244879;
 }
 
-.formGroup input[readonly] {
+.formGroup input[readonly],
+.formGroup input:disabled {
   background: #f5f9fc;
   color: #8295a2;
+  cursor: not-allowed;
 }
 
 .formGroup textarea {
@@ -487,10 +499,61 @@
   font-size: 11px;
 }
 
+.formGroup .helperText,
+.helperText {
+  color: #8295a2;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
 .formRow {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 15px;
+}
+
+/* Price summary */
+
+.priceSummary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0 20px;
+}
+
+.priceSummary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 14px;
+  border: 1px solid #dce6ec;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+.priceSummary span {
+  color: #8295a2;
+  font-size: 11px;
+}
+
+.priceSummary strong {
+  color: #142c55;
+  font-size: 15px;
+}
+
+.priceSummary .finalPriceBox {
+  background: #edf3fa;
+  border-color: #cbd9e9;
+}
+
+.finalPriceBox strong,
+.finalDetailPrice {
+  color: #244879 !important;
+  font-weight: 800 !important;
+}
+
+.discountValue {
+  color: #26945b !important;
 }
 
 .formError {
@@ -528,6 +591,10 @@
 .saveButton {
   background: #244879;
   color: #fff;
+}
+
+.saveButton:hover {
+  background: #142c55;
 }
 
 .saveButton:disabled,
@@ -628,6 +695,10 @@
     width: 100%;
   }
 
+  .headerActions button {
+    flex: 1;
+  }
+
   .tableHeader {
     align-items: stretch;
     flex-direction: column;
@@ -653,5 +724,34 @@
   .formRow,
   .detailsGrid {
     grid-template-columns: 1fr;
+  }
+
+  .priceSummary {
+    grid-template-columns: 1fr;
+  }
+
+  .formModal,
+  .detailsModal {
+    max-height: 92vh;
+  }
+}
+
+@media (max-width: 480px) {
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .modalOverlay {
+    padding: 10px;
+  }
+
+  .modalHeader,
+  .formBody,
+  .detailsBody {
+    padding: 16px;
+  }
+
+  .modalFooter {
+    padding: 14px 16px;
   }
 }

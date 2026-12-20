@@ -15,6 +15,7 @@ import {
   FaFlag,
   FaBuilding,
   FaTimes,
+  FaCalendarAlt,
 } from 'react-icons/fa';
 
 import { supabase } from '../lib/supabaseClient';
