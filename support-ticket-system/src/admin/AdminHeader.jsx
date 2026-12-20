@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FaBell,
   FaBars,
@@ -21,7 +21,8 @@ function AdminHeader({ username, onMenuClick }) {
 
   const notificationRef = useRef(null);
 
-  const loadNotifications = async () => {
+  // جلب الإشعارات
+  const loadNotifications = useCallback(async () => {
     setLoading(true);
 
     try {
@@ -78,21 +79,48 @@ function AdminHeader({ username, onMenuClick }) {
       setUnreadCount(
         formattedNotifications.filter((item) => !item.read_at).length
       );
+
     } catch (error) {
       console.error('Notifications loading error:', error);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
+  // تحميل أولي + استقبال الإشعارات لحظيًا
   useEffect(() => {
     loadNotifications();
 
-    const interval = setInterval(loadNotifications, 30000);
+    const channel = supabase
+      .channel('admin-activity-notifications')
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'activity_logs',
+        },
+        (payload) => {
+          console.log('New activity notification:', payload.new);
+          loadNotifications();
+        }
+      )
+      .subscribe((status) => {
+        console.log('Notifications realtime status:', status);
+      });
 
-    return () => clearInterval(interval);
-  }, []);
+    // تحديث احتياطي كل دقيقة
+    const interval = setInterval(() => {
+      loadNotifications();
+    }, 60000);
 
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, [loadNotifications]);
+
+  // إغلاق القائمة عند الضغط خارجها
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (
@@ -110,6 +138,7 @@ function AdminHeader({ username, onMenuClick }) {
     };
   }, []);
 
+  // تحديد إشعار كمقروء
   const markAsRead = async (notificationId) => {
     setUpdatingId(notificationId);
 
@@ -123,6 +152,7 @@ function AdminHeader({ username, onMenuClick }) {
       if (error) throw error;
 
       await loadNotifications();
+
     } catch (error) {
       console.error('Mark notification as read error:', error);
     } finally {
@@ -130,6 +160,7 @@ function AdminHeader({ username, onMenuClick }) {
     }
   };
 
+  // تحديد جميع الإشعارات كمقروءة
   const markAllAsRead = async () => {
     const unreadIds = notifications
       .filter((item) => !item.read_at)
@@ -148,6 +179,7 @@ function AdminHeader({ username, onMenuClick }) {
       if (error) throw error;
 
       await loadNotifications();
+
     } catch (error) {
       console.error('Mark all notifications as read error:', error);
     } finally {
