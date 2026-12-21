@@ -664,3 +664,143 @@
     flex-direction: column;
   }
 }
+/* ==============================
+   Final Dashboard Layout Fix
+================================ */
+
+.layout {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  min-height: 100vh;
+  background-color: #F1F4F8;
+  overflow-x: hidden;
+}
+
+.main {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.headerRight {
+  flex: 1;
+  min-width: 0;
+}
+
+.headerLeft {
+  flex-shrink: 0;
+}
+
+.content {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 30px;
+  box-sizing: border-box;
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .content {
+    padding: 25px 20px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+  .main {
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .header {
+    min-height: 75px;
+    padding: 15px 18px;
+  }
+
+  .headerRight {
+    gap: 10px;
+  }
+
+  .header h1 {
+    font-size: 16px;
+  }
+
+  .header p {
+    font-size: 10px;
+  }
+
+  .content {
+    padding: 18px;
+  }
+
+  .middleGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Small Mobile */
+@media (max-width: 480px) {
+  .statsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .statCard {
+    padding: 14px;
+  }
+
+  .statCard h3 {
+    font-size: 20px;
+  }
+
+  .statCard p {
+    font-size: 11px;
+  }
+
+  .statIcon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ticketSummary {
+    flex-direction: column;
+  }
+
+  .pageHeading {
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .dateLabel {
+    display: none;
+  }
+
+  .userStats {
+    grid-template-columns: 1fr;
+  }
+
+  .panel {
+    padding: 16px;
+  }
+
+  .headerLeft {
+    gap: 10px;
+  }
+}

@@ -13,6 +13,7 @@ import {
   FaIdCard,
   FaCheckCircle,
   FaExclamationCircle,
+  FaCalendarAlt,
 } from 'react-icons/fa';
 
 import { supabase } from '../lib/supabaseClient';

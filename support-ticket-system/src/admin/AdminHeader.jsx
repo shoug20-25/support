@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+
 import {
   FaBell,
   FaBars,
@@ -7,19 +8,31 @@ import {
   FaTimes,
   FaClock,
   FaExclamationCircle,
+  FaUserCog,
+  FaSignOutAlt,
+  FaChevronDown,
+  FaCog,
 } from 'react-icons/fa';
 
 import { supabase } from '../lib/supabaseClient';
 import styles from './AdminHeader.module.css';
 
-function AdminHeader({ username, onMenuClick }) {
+function AdminHeader({
+  username,
+  onMenuClick,
+  onSettingsClick,
+  onLogoutClick,
+}) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
 
   const notificationRef = useRef(null);
+  const accountRef = useRef(null);
 
   // جلب الإشعارات
   const loadNotifications = useCallback(async () => {
@@ -54,10 +67,11 @@ function AdminHeader({ username, onMenuClick }) {
       let profilesMap = {};
 
       if (actorIds.length > 0) {
-        const { data: profiles, error: profilesError } = await supabase
-          .from('profiles')
-          .select('id, full_name, username')
-          .in('id', actorIds);
+        const { data: profiles, error: profilesError } =
+          await supabase
+            .from('profiles')
+            .select('id, full_name, username')
+            .in('id', actorIds);
 
         if (profilesError) throw profilesError;
 
@@ -87,7 +101,7 @@ function AdminHeader({ username, onMenuClick }) {
     }
   }, []);
 
-  // تحميل أولي + استقبال الإشعارات لحظيًا
+  // تحميل الإشعارات والاستقبال اللحظي
   useEffect(() => {
     loadNotifications();
 
@@ -100,16 +114,12 @@ function AdminHeader({ username, onMenuClick }) {
           schema: 'public',
           table: 'activity_logs',
         },
-        (payload) => {
-          console.log('New activity notification:', payload.new);
+        () => {
           loadNotifications();
         }
       )
-      .subscribe((status) => {
-        console.log('Notifications realtime status:', status);
-      });
+      .subscribe();
 
-    // تحديث احتياطي كل دقيقة
     const interval = setInterval(() => {
       loadNotifications();
     }, 60000);
@@ -120,7 +130,7 @@ function AdminHeader({ username, onMenuClick }) {
     };
   }, [loadNotifications]);
 
-  // إغلاق القائمة عند الضغط خارجها
+  // إغلاق القوائم عند الضغط خارجها
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (
@@ -128,6 +138,13 @@ function AdminHeader({ username, onMenuClick }) {
         !notificationRef.current.contains(event.target)
       ) {
         setShowNotifications(false);
+      }
+
+      if (
+        accountRef.current &&
+        !accountRef.current.contains(event.target)
+      ) {
+        setShowAccountMenu(false);
       }
     };
 
@@ -187,6 +204,7 @@ function AdminHeader({ username, onMenuClick }) {
     }
   };
 
+  // التاريخ
   const formatDate = (date) => {
     if (!date) return '';
 
@@ -196,10 +214,24 @@ function AdminHeader({ username, onMenuClick }) {
     }).format(new Date(date));
   };
 
+  // فتح الإعدادات
+  const handleSettingsClick = () => {
+    setShowAccountMenu(false);
+    onSettingsClick?.();
+  };
+
+  // تسجيل الخروج
+  const handleLogoutClick = () => {
+    setShowAccountMenu(false);
+    onLogoutClick?.();
+  };
+
   return (
     <header className={styles.header} dir="rtl">
 
+      {/* الجانب الأيمن */}
       <div className={styles.headerRight}>
+
         <button
           className={styles.menuToggle}
           onClick={onMenuClick}
@@ -213,11 +245,18 @@ function AdminHeader({ username, onMenuClick }) {
           <h1>لوحة التحكم</h1>
           <p>مرحباً {username}، إليك ملخص أداء النظام.</p>
         </div>
+
       </div>
 
+      {/* الجانب الأيسر */}
       <div className={styles.headerLeft}>
 
-        <div className={styles.notificationWrapper} ref={notificationRef}>
+        {/* الإشعارات */}
+        <div
+          className={styles.notificationWrapper}
+          ref={notificationRef}
+        >
+
           <button
             className={`${styles.notificationButton} ${
               showNotifications ? styles.notificationActive : ''
@@ -342,10 +381,73 @@ function AdminHeader({ username, onMenuClick }) {
 
             </div>
           )}
+
         </div>
 
-        <div className={styles.headerAvatar}>
-          {(username || 'م').charAt(0)}
+        {/* قائمة مدير النظام */}
+        <div
+          className={styles.accountWrapper}
+          ref={accountRef}
+        >
+
+          <button
+            type="button"
+            className={styles.accountButton}
+            onClick={() => setShowAccountMenu((prev) => !prev)}
+            aria-expanded={showAccountMenu}
+          >
+            <span className={styles.headerAvatar}>
+              {(username || 'م').charAt(0)}
+            </span>
+
+            <span className={styles.accountName}>
+              مدير النظام
+            </span>
+
+            <FaChevronDown
+              className={`${styles.accountArrow} ${
+                showAccountMenu ? styles.accountArrowOpen : ''
+              }`}
+            />
+          </button>
+
+          {showAccountMenu && (
+            <div className={styles.accountDropdown}>
+
+              <div className={styles.accountDropdownHeader}>
+                <span className={styles.accountDropdownAvatar}>
+                  {(username || 'م').charAt(0)}
+                </span>
+
+                <div>
+                  <strong>مدير النظام</strong>
+                  <span>{username}</span>
+                </div>
+              </div>
+
+              <div className={styles.accountDivider}></div>
+
+              <button
+                type="button"
+                className={styles.accountMenuItem}
+                onClick={handleSettingsClick}
+              >
+                <FaCog />
+                <span>إعدادات النظام</span>
+              </button>
+
+              <button
+                type="button"
+                className={`${styles.accountMenuItem} ${styles.logoutMenuItem}`}
+                onClick={handleLogoutClick}
+              >
+                <FaSignOutAlt />
+                <span>تسجيل الخروج</span>
+              </button>
+
+            </div>
+          )}
+
         </div>
 
       </div>

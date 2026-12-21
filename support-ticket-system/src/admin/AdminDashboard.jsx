@@ -64,7 +64,6 @@ function AdminDashboard() {
     { id: 'customers', label: 'إدارة العملاء', icon: FaBuilding },
     { id: 'subscriptions', label: 'إدارة الاشتراكات', icon: FaCreditCard },
     { id: 'reports', label: 'التقارير والإحصائيات', icon: FaChartLine },
-    { id: 'settings', label: 'الإعدادات', icon: FaCog },
     { id: 'activity', label: 'سجل النشاطات', icon: FaClipboardList },
   ];
 
@@ -133,7 +132,7 @@ function AdminDashboard() {
       ).length;
 
       // أحدث خمس تذاكر
-      const latestTickets = tickets.slice(0, 5).map((ticket) => ({
+      const latestTickets = tickets.slice(0, 3).map((ticket) => ({
         id: ticket.id,
         customer:
           profileMap.get(ticket.customer_id) || 'غير محدد',
@@ -292,7 +291,8 @@ function AdminDashboard() {
         <AdminHeader
           username={username}
           onMenuClick={() => setMenuOpen(true)}
-        />
+          onSettingsClick={() => handlePageChange('settings')}
+/>
 
         <div className={styles.content}>
 

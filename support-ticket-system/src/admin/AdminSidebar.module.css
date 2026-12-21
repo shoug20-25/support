@@ -396,3 +396,64 @@
     background: rgba(20, 44, 85, 0.45);
   }
 }
+/* Sidebar layout fix */
+.sidebar {
+  width: 260px;
+  min-width: 260px;
+  max-width: 260px;
+  flex: 0 0 260px;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+.navigation {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  /* إخفاء شريط التمرير المزعج */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.navigation::-webkit-scrollbar {
+  display: none;
+}
+
+/* Mobile and tablet sidebar */
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+
+    width: min(300px, 85vw);
+    min-width: min(300px, 85vw);
+    max-width: min(300px, 85vw);
+
+    height: 100dvh;
+    z-index: 1001;
+
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+  }
+
+  .sidebarOpen {
+    transform: translateX(0);
+  }
+
+  .overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 25, 45, 0.5);
+    z-index: 1000;
+  }
+}
