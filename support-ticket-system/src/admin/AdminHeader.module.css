@@ -147,6 +147,310 @@
 
 /* Responsive */
 
+/* Header layout (used by AdminHeader.jsx) */
+.header {
+  width: 100%;
+  min-height: 85px;
+  padding: 15px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  background: #fff;
+  border-bottom: 1px solid #d5dee9;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 5;
+}
+
+.headerRight,
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.headerTitle {
+  min-width: 0;
+}
+
+.headerTitle h1 {
+  margin: 0 0 6px;
+  color: #142c55;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.headerTitle p {
+  margin: 0;
+  color: #8295a2;
+  font-size: 13px;
+}
+
+.menuToggle {
+  display: none;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f4f8;
+  color: #142c55;
+  font-size: 18px;
+}
+
+.headerAvatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  border-radius: 50%;
+  background: #dce9f5;
+  color: #142c55;
+  font-weight: 700;
+}
+
+/* Notifications */
+.notificationWrapper {
+  position: relative;
+}
+
+.notificationButton {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: #f1f4f8;
+  color: #244879;
+  font-size: 17px;
+}
+
+.notificationButton:hover,
+.notificationActive {
+  background: #dce6ec;
+}
+
+.notificationBadge {
+  position: absolute;
+  top: -5px;
+  left: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #ef6475;
+  color: #fff;
+  font-size: 10px;
+}
+
+.notificationPanel {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  width: min(360px, calc(100vw - 30px));
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid #dce6ec;
+  border-radius: 12px;
+  box-shadow: 0 12px 35px rgba(20, 44, 85, 0.15);
+  z-index: 1200;
+}
+
+.notificationHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.notificationHeader h3 {
+  margin: 0 0 5px;
+  color: #142c55;
+  font-size: 14px;
+}
+
+.notificationHeader span {
+  color: #8295a2;
+  font-size: 11px;
+}
+
+.closeNotifications,
+.markAllButton,
+.notificationFooter button,
+.markReadButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.closeNotifications {
+  width: 32px;
+  height: 32px;
+  background: #f1f4f8;
+  color: #52677d;
+}
+
+.markAllButton {
+  margin: 10px 14px 0;
+  padding: 8px 10px;
+  background: #e8f0fc;
+  color: #244879;
+  font-size: 12px;
+}
+
+.notificationList {
+  max-height: 350px;
+  overflow-y: auto;
+}
+
+.notificationEmpty {
+  padding: 24px 14px;
+  color: #8295a2;
+  text-align: center;
+  font-size: 13px;
+}
+
+.notificationItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border-bottom: 1px solid #edf1f5;
+}
+
+.unreadNotification {
+  background: #f5f9fc;
+}
+
+.notificationIcon {
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff2e5;
+  color: #e99a43;
+}
+
+.notificationContent {
+  flex: 1;
+  min-width: 0;
+}
+
+.notificationContent p {
+  margin: 0 0 7px;
+  color: #142c55;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.notificationActor,
+.notificationDate {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  color: #8295a2;
+  font-size: 11px;
+}
+
+.markReadButton {
+  margin-top: 9px;
+  padding: 6px 9px;
+  background: #e8f0fc;
+  color: #244879;
+  font-size: 11px;
+}
+
+.unreadDot {
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: #3973c5;
+}
+
+.notificationFooter {
+  padding: 10px 14px;
+  border-top: 1px solid #edf1f5;
+  text-align: center;
+}
+
+.notificationFooter button {
+  padding: 7px 10px;
+  background: transparent;
+  color: #244879;
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .header {
+    min-height: 75px;
+    padding: 12px 16px;
+  }
+
+  .menuToggle {
+    display: grid;
+  }
+
+  .headerTitle h1 {
+    font-size: 17px;
+  }
+
+  .headerTitle p {
+    font-size: 11px;
+  }
+
+  .headerRight,
+  .headerLeft {
+    gap: 10px;
+  }
+
+  .accountName {
+    display: none;
+  }
+
+  .accountButton {
+    gap: 6px;
+    padding: 4px;
+  }
+
+  .accountDropdown {
+    width: min(240px, calc(100vw - 30px));
+  }
+}
+
+@media (max-width: 420px) {
+  .header {
+    padding: 10px 12px;
+  }
+
+  .headerTitle p {
+    max-width: 180px;
+    line-height: 1.5;
+  }
+
+  .notificationPanel {
+    left: -52px;
+  }
+}
+
 @media (max-width: 480px) {
   .accountButton {
     gap: 6px;
