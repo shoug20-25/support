@@ -152,10 +152,11 @@ begin
        and notification.user_id = assigned_id
        and notification.title = 'تذكرة جديدة مسندة إليك'
   ) then
-    insert into public.notifications (user_id, ticket_id, title, message, is_read)
+    insert into public.notifications (user_id, ticket_id, type, title, message, is_read)
     values (
       assigned_id,
       new.id,
+      'new_ticket',
       'تذكرة جديدة مسندة إليك',
       'تم إسناد التذكرة #' || new.id::text || ' إليك: ' || coalesce(ticket_title, 'بدون عنوان'),
       false
@@ -180,10 +181,11 @@ set search_path = public
 as $$
 begin
   if new.status = 'resolved' and old.status is distinct from 'resolved' then
-    insert into public.notifications (user_id, ticket_id, title, message, is_read)
+    insert into public.notifications (user_id, ticket_id, type, title, message, is_read)
     values (
       new.customer_id,
       new.id,
+      'status_changed',
       'تمت معالجة تذكرتك',
       'تمت معالجة التذكرة #' || new.id::text || '. افتحيها لتقييم الخدمة.',
       false

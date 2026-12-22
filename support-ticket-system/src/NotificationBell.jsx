@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaBell, FaClock, FaExclamationCircle, FaTimes } from 'react-icons/fa';
+import {
+  FaBell,
+  FaCheck,
+  FaCheckDouble,
+  FaClock,
+  FaExclamationCircle,
+  FaTimes,
+} from 'react-icons/fa';
 
 import { supabase } from './lib/supabaseClient';
 import styles from './NotificationBell.module.css';
@@ -12,8 +19,10 @@ function NotificationBell() {
   const wrapperRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [panelPosition, setPanelPosition] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [updatingId, setUpdatingId] = useState(null);
 
   const unreadCount = notifications.filter((item) => !item.is_read).length;
 
@@ -124,11 +133,76 @@ function NotificationBell() {
     );
   };
 
+  const markAsRead = async (notificationId) => {
+    setUpdatingId(notificationId);
+    const { error: updateError } = await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('id', notificationId)
+      .eq('is_read', false);
+
+    if (updateError) {
+      console.error('Error marking notification as read:', updateError);
+      setError('تعذر تحديث حالة الإشعار');
+    } else {
+      setNotifications((previous) =>
+        previous.map((item) =>
+          item.id === notificationId ? { ...item, is_read: true } : item
+        )
+      );
+    }
+    setUpdatingId(null);
+  };
+
+  const markAllAsRead = async () => {
+    const unreadIds = notifications
+      .filter((item) => !item.is_read)
+      .map((item) => item.id);
+    if (!unreadIds.length) return;
+
+    setUpdatingId('all');
+    const { error: updateError } = await supabase
+      .from('notifications')
+      .update({ is_read: true })
+      .in('id', unreadIds);
+
+    if (updateError) {
+      console.error('Error marking all notifications as read:', updateError);
+      setError('تعذر تحديث حالة الإشعارات');
+    } else {
+      setNotifications((previous) =>
+        previous.map((item) => ({ ...item, is_read: true }))
+      );
+    }
+    setUpdatingId(null);
+  };
+
+  const handleItemKeyDown = (event, notification) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handleNotificationClick(notification);
+    }
+  };
+
   const formatDate = (date) =>
     new Intl.DateTimeFormat('ar-SA', {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(new Date(date));
+
+  const toggleNotifications = () => {
+    if (!showNotifications && wrapperRef.current) {
+      const bounds = wrapperRef.current.getBoundingClientRect();
+      const maxRight = window.innerWidth - 384;
+      const right = Math.max(
+        12,
+        Math.min(window.innerWidth - bounds.right, maxRight)
+      );
+      setPanelPosition({ top: bounds.bottom + 12, right });
+    }
+    setShowNotifications((previous) => !previous);
+  };
 
   return (
     <div className={styles.wrapper} ref={wrapperRef}>
@@ -137,7 +211,7 @@ function NotificationBell() {
         className={`${styles.bellButton} ${showNotifications ? styles.active : ''}`}
         aria-label="الإشعارات"
         aria-expanded={showNotifications}
-        onClick={() => setShowNotifications((previous) => !previous)}
+        onClick={toggleNotifications}
       >
         <FaBell />
         {unreadCount > 0 && (
@@ -146,7 +220,15 @@ function NotificationBell() {
       </button>
 
       {showNotifications && (
-        <section className={styles.panel} dir="rtl" aria-label="الإشعارات">
+        <section
+          className={styles.panel}
+          dir="rtl"
+          aria-label="الإشعارات"
+          style={panelPosition ? {
+            '--notifications-panel-top': `${panelPosition.top}px`,
+            '--notifications-panel-right': `${panelPosition.right}px`,
+          } : undefined}
+        >
           <div className={styles.panelHeader}>
             <div>
               <h3>الإشعارات</h3>
@@ -166,6 +248,18 @@ function NotificationBell() {
             </button>
           </div>
 
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              className={styles.markAllButton}
+              onClick={markAllAsRead}
+              disabled={updatingId === 'all'}
+            >
+              <FaCheckDouble />
+              تحديد الكل كمقروء
+            </button>
+          )}
+
           <div className={styles.list}>
             {loading ? (
               <div className={styles.empty}>جارٍ تحميل الإشعارات...</div>
@@ -173,13 +267,15 @@ function NotificationBell() {
               <div className={styles.empty}>{error}</div>
             ) : notifications.length ? (
               notifications.map((notification) => (
-                <button
-                  type="button"
+                <div
                   key={notification.id}
                   className={`${styles.item} ${
                     notification.is_read ? styles.read : styles.unread
                   }`}
                   onClick={() => handleNotificationClick(notification)}
+                  onKeyDown={(event) => handleItemKeyDown(event, notification)}
+                  role="button"
+                  tabIndex={0}
                 >
                   <span className={styles.icon}>
                     <FaExclamationCircle />
@@ -191,8 +287,23 @@ function NotificationBell() {
                       <FaClock />
                       {formatDate(notification.created_at)}
                     </small>
+                    {!notification.is_read && (
+                      <button
+                        type="button"
+                        className={styles.markReadButton}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          markAsRead(notification.id);
+                        }}
+                        disabled={updatingId === notification.id}
+                      >
+                        <FaCheck />
+                        تحديد كمقروء
+                      </button>
+                    )}
                   </span>
-                </button>
+                  {!notification.is_read && <span className={styles.unreadDot} />}
+                </div>
               ))
             ) : (
               <div className={styles.empty}>لا توجد إشعارات</div>

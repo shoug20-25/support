@@ -41,12 +41,13 @@
 }
 
 .panel {
-  position: absolute;
-  top: calc(100% + 12px);
-  right: 0;
+  position: fixed;
+  top: var(--notifications-panel-top, 72px);
+  right: var(--notifications-panel-right, 12px);
   z-index: 1200;
-  width: 350px;
+  width: min(360px, calc(100vw - 24px));
   max-width: calc(100vw - 24px);
+  box-sizing: border-box;
   overflow: hidden;
   border: 1px solid #dce6ec;
   border-radius: 13px;
@@ -86,6 +87,29 @@
 
 .closeButton:hover { background: #e3eaf2; }
 
+.markAllButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: calc(100% - 24px);
+  min-height: 36px;
+  margin: 10px 12px 0;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f4f8;
+  color: #244879;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.markAllButton:hover,
+.markReadButton:hover { background: #e6edf5; }
+.markAllButton:disabled,
+.markReadButton:disabled { opacity: 0.65; cursor: wait; }
+
 .list {
   max-height: 360px;
   overflow-y: auto;
@@ -93,17 +117,24 @@
 }
 
 .item {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 12px;
   width: 100%;
   padding: 15px;
+  box-sizing: border-box;
   border: 0;
   border-bottom: 1px solid #edf1f5;
   background: #fff;
   text-align: right;
   cursor: pointer;
   transition: background-color 0.2s ease;
+}
+
+.item:focus-visible {
+  outline: 2px solid #3677c8;
+  outline-offset: -2px;
 }
 
 .item:last-child { border-bottom: 0; }
@@ -131,19 +162,53 @@
   flex-direction: column;
   gap: 6px;
   min-width: 0;
+  text-align: right;
 }
 
 .content strong { color: #142c55; font-size: 13px; line-height: 1.6; }
-.content > span { color: #244879; font-size: 12px; line-height: 1.7; }
+.content > span {
+  color: #244879;
+  font-size: 12px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
 .read .content strong, .read .content > span { color: #8295a2; }
 
 .content small {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
   margin-top: 2px;
   color: #8295a2;
   font-size: 10px;
+}
+
+.markReadButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-top: 2px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: #f1f4f8;
+  color: #244879;
+  font-family: inherit;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.unreadDot {
+  position: absolute;
+  top: 13px;
+  left: 12px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3677c8;
 }
 
 .empty { padding: 30px 15px; color: #8295a2; font-size: 12px; text-align: center; }
@@ -168,6 +233,9 @@
 
 @media (max-width: 480px) {
   .bellButton { width: 36px; height: 36px; font-size: 15px; }
-  .panel { right: 0; left: auto; width: min(350px, calc(100vw - 18px)); max-width: calc(100vw - 18px); }
+  .panel {
+    width: min(360px, calc(100vw - 18px));
+    max-width: calc(100vw - 18px);
+  }
   .item { padding: 13px; }
 }

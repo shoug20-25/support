@@ -221,7 +221,7 @@ function CreateTicket() {
 
     console.log('Ticket created:', newTicket);
 
-    setSuccessMessage('تم إرسال التذكرة وستُوزع بالتناوب على الموظفين.');
+    setSuccessMessage(`تم إرسال التذكرة  بنجاح! سيتم الرد عليك قريبًا.`);
 
     resetForm();
 
@@ -260,8 +260,8 @@ function CreateTicket() {
           <FaInfoCircle className={styles.noticeIcon} />
 
           <p>
-            تظهر هنا الأنظمة ذات الاشتراك النشط فقط، وتُوزع التذاكر بالتناوب على الموظفين.
-          </p>
+تظهر هنا الأنظمة ذات الاشتراك النشط فقط        
+  </p>
 
           <button
             type="button"
