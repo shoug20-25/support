@@ -1,46 +1,60 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FaBell } from 'react-icons/fa';
+import { FaBell, FaClock, FaExclamationCircle, FaTimes } from 'react-icons/fa';
 
 import { supabase } from './lib/supabaseClient';
 import styles from './NotificationBell.module.css';
 
+const MAX_NOTIFICATIONS = 4;
 
 function NotificationBell() {
   const navigate = useNavigate();
-
+  const wrapperRef = useRef(null);
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  const unreadCount = notifications.filter(
-    (item) => !item.is_read
-  ).length;
+  const unreadCount = notifications.filter((item) => !item.is_read).length;
 
-  useEffect(() => {
-    let channel;
+  const loadNotifications = useCallback(async () => {
+    setLoading(true);
+    setError('');
 
-    const loadNotifications = async () => {
-      const { data: authData, error: authError } =
-        await supabase.auth.getUser();
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw authError;
 
-      if (authError || !authData.user) {
-        setLoading(false);
+      if (!authData.user) {
+        setNotifications([]);
         return;
       }
 
-      const userId = authData.user.id;
-
-      const { data, error } = await supabase
+      const { data, error: queryError } = await supabase
         .from('notifications')
         .select('*')
-        .eq('user_id', userId)
+        .eq('user_id', authData.user.id)
         .order('created_at', { ascending: false })
-        .limit(30);
+        .limit(MAX_NOTIFICATIONS);
 
-      if (!error) {
-        setNotifications(data || []);
-      }
+      if (queryError) throw queryError;
+      setNotifications(data || []);
+    } catch (loadError) {
+      console.error('Notifications loading error:', loadError);
+      setError('تعذر تحميل الإشعارات');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    let channel;
+    let cancelled = false;
+
+    const subscribe = async () => {
+      const { data } = await supabase.auth.getUser();
+      const userId = data.user?.id;
+      if (!userId || cancelled) return;
 
       channel = supabase
         .channel(`notifications-${userId}`)
@@ -53,51 +67,55 @@ function NotificationBell() {
             filter: `user_id=eq.${userId}`,
           },
           (payload) => {
-            setNotifications((previous) => [
-              payload.new,
-              ...previous,
-            ].slice(0, 30));
+            setNotifications((previous) =>
+              [payload.new, ...previous].slice(0, MAX_NOTIFICATIONS)
+            );
           }
         )
         .subscribe();
-
-      setLoading(false);
     };
 
     loadNotifications();
+    subscribe();
 
     return () => {
-      if (channel) {
-        supabase.removeChannel(channel);
+      cancelled = true;
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [loadNotifications]);
+
+  useEffect(() => {
+    const closeOnOutsideClick = (event) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) {
+        setShowNotifications(false);
       }
     };
+
+    document.addEventListener('mousedown', closeOnOutsideClick);
+    return () => document.removeEventListener('mousedown', closeOnOutsideClick);
   }, []);
 
   const handleNotificationClick = async (notification) => {
     if (!notification.is_read) {
-      const { error } = await supabase
+      const { error: updateError } = await supabase
         .from('notifications')
         .update({ is_read: true })
         .eq('id', notification.id);
 
-      if (error) {
-        console.error('Error updating notification:', error);
+      if (updateError) {
+        console.error('Error updating notification:', updateError);
         return;
       }
 
       setNotifications((previous) =>
         previous.map((item) =>
-          item.id === notification.id
-            ? { ...item, is_read: true }
-            : item
+          item.id === notification.id ? { ...item, is_read: true } : item
         )
       );
     }
 
     setShowNotifications(false);
-
     const role = localStorage.getItem('role');
-
     navigate(
       role === 'employee'
         ? `/employee/tickets/${notification.ticket_id}`
@@ -105,74 +123,87 @@ function NotificationBell() {
     );
   };
 
+  const formatDate = (date) =>
+    new Intl.DateTimeFormat('ar-SA', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(date));
+
   return (
-    <div className={styles.wrapper}>
+    <div className={styles.wrapper} ref={wrapperRef}>
       <button
         type="button"
-        className={styles.bellButton}
+        className={`${styles.bellButton} ${showNotifications ? styles.active : ''}`}
         aria-label="الإشعارات"
         aria-expanded={showNotifications}
-        onClick={() =>
-          setShowNotifications((previous) => !previous)
-        }
+        onClick={() => setShowNotifications((previous) => !previous)}
       >
         <FaBell />
-
         {unreadCount > 0 && (
-          <span className={styles.badge}>
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
+          <span className={styles.badge}>{unreadCount}</span>
         )}
       </button>
 
       {showNotifications && (
-        <div className={styles.panel} dir="rtl">
+        <section className={styles.panel} dir="rtl" aria-label="الإشعارات">
           <div className={styles.panelHeader}>
-            <h3>الإشعارات</h3>
-            <span>{notifications.length} إشعارات</span>
+            <div>
+              <h3>الإشعارات</h3>
+              <span>
+                {unreadCount
+                  ? `${unreadCount} إشعار غير مقروء`
+                  : 'لا توجد إشعارات جديدة'}
+              </span>
+            </div>
+            <button
+              type="button"
+              className={styles.closeButton}
+              aria-label="إغلاق الإشعارات"
+              onClick={() => setShowNotifications(false)}
+            >
+              <FaTimes />
+            </button>
           </div>
 
           <div className={styles.list}>
             {loading ? (
-              <div className={styles.empty}>
-                جارٍ تحميل الإشعارات...
-              </div>
-            ) : notifications.length > 0 ? (
+              <div className={styles.empty}>جارٍ تحميل الإشعارات...</div>
+            ) : error ? (
+              <div className={styles.empty}>{error}</div>
+            ) : notifications.length ? (
               notifications.map((notification) => (
                 <button
                   type="button"
                   key={notification.id}
                   className={`${styles.item} ${
-                    notification.is_read
-                      ? styles.read
-                      : styles.unread
+                    notification.is_read ? styles.read : styles.unread
                   }`}
-                  onClick={() =>
-                    handleNotificationClick(notification)
-                  }
+                  onClick={() => handleNotificationClick(notification)}
                 >
-                  <span className={styles.dot}></span>
-
+                  <span className={styles.icon}>
+                    <FaExclamationCircle />
+                  </span>
                   <span className={styles.content}>
-                    <strong>{notification.title}</strong>
-
+                    <strong>{notification.title || 'إشعار جديد'}</strong>
                     <span>{notification.message}</span>
-
                     <small>
-                      {new Date(
-                        notification.created_at
-                      ).toLocaleString('ar-SA')}
+                      <FaClock />
+                      {formatDate(notification.created_at)}
                     </small>
                   </span>
                 </button>
               ))
             ) : (
-              <div className={styles.empty}>
-                لا توجد إشعارات
-              </div>
+              <div className={styles.empty}>لا توجد إشعارات</div>
             )}
           </div>
-        </div>
+
+          <div className={styles.footer}>
+            <button type="button" onClick={loadNotifications} disabled={loading}>
+              تحديث الإشعارات
+            </button>
+          </div>
+        </section>
       )}
     </div>
   );

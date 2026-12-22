@@ -6,162 +6,168 @@
 
 .bellButton {
   position: relative;
-  width: 42px;
-  height: 42px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: none;
-  border-radius: 50%;
-  background: #F1F4F8;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 10px;
+  background: #f1f4f8;
   color: #244879;
-  font-size: 19px;
+  font-size: 17px;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s ease;
 }
 
-.bellButton:hover {
-  background: #DCE4EF;
-}
+.bellButton:hover,
+.active { background: #dce6ec; }
 
 .badge {
   position: absolute;
-  top: -5px;
-  left: -5px;
-  min-width: 19px;
-  height: 19px;
-  padding: 0 5px;
+  top: -6px;
+  left: -6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #D14343;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 20px;
+  background: #e85d70;
   color: #fff;
   font-size: 10px;
   font-weight: 700;
-  border-radius: 50%;
 }
 
 .panel {
   position: absolute;
-  top: 55px;
-  left: 0;
-  width: 330px;
-  background: #fff;
-  border: 1px solid #D5DEE9;
-  border-radius: 12px;
-  box-shadow: 0 8px 25px rgba(20, 44, 85, 0.12);
+  top: calc(100% + 12px);
+  right: 0;
   z-index: 1200;
+  width: 350px;
+  max-width: calc(100vw - 24px);
   overflow: hidden;
+  border: 1px solid #dce6ec;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 12px 35px rgba(20, 44, 85, 0.15);
 }
 
 .panelHeader {
-  padding: 15px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #D5DEE9;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px;
+  border-bottom: 1px solid #edf1f5;
 }
 
 .panelHeader h3 {
-  margin: 0;
-  color: #142C55;
-  font-size: 16px;
+  margin: 0 0 5px;
+  color: #142c55;
+  font-size: 15px;
 }
 
-.panelHeader span {
-  color: #6F89A9;
-  font-size: 12px;
+.panelHeader span { color: #8295a2; font-size: 11px; }
+
+.closeButton {
+  display: grid;
+  flex: 0 0 32px;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f4f8;
+  color: #52677d;
+  cursor: pointer;
 }
+
+.closeButton:hover { background: #e3eaf2; }
 
 .list {
-  max-height: 350px;
+  max-height: 360px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .item {
-  width: 100%;
   display: flex;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
   padding: 15px;
-  border: none;
-  border-bottom: 1px solid #F1F4F8;
+  border: 0;
+  border-bottom: 1px solid #edf1f5;
+  background: #fff;
   text-align: right;
   cursor: pointer;
-  transition: background-color 0.2s;
+  transition: background-color 0.2s ease;
 }
 
-.item:last-child {
-  border-bottom: none;
+.item:last-child { border-bottom: 0; }
+.item:hover { background: #f7faff; }
+.unread { background: #fbfcfe; }
+
+.icon {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  margin-top: 1px;
+  border-radius: 11px;
+  background: #fff3e5;
+  color: #e5a044;
+  font-size: 16px;
 }
 
-.unread {
-  background: #F1F4F8;
-}
-
-.read {
-  background: #fff;
-}
-
-.dot {
-  width: 8px;
-  height: 8px;
-  min-width: 8px;
-  margin-top: 6px;
-  border-radius: 50%;
-  background: #D5DEE9;
-}
-
-.unread .dot {
-  background: #244879;
-}
+.read .icon { background: #f1f4f8; color: #8295a2; }
 
 .content {
-  flex: 1;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
+  min-width: 0;
 }
 
-.content strong {
-  color: #142C55;
-  font-size: 13px;
-}
-
-.read .content strong {
-  color: #6F89A9;
-  font-weight: 400;
-}
-
-.content > span {
-  color: #244879;
-  font-size: 12px;
-}
-
-.read .content > span {
-  color: #8799AC;
-}
+.content strong { color: #142c55; font-size: 13px; line-height: 1.6; }
+.content > span { color: #244879; font-size: 12px; line-height: 1.7; }
+.read .content strong, .read .content > span { color: #8295a2; }
 
 .content small {
-  color: #6F89A9;
-  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  color: #8295a2;
+  font-size: 10px;
 }
 
-.empty {
-  padding: 25px 15px;
-  text-align: center;
-  color: #6F89A9;
-  font-size: 13px;
+.empty { padding: 30px 15px; color: #8295a2; font-size: 12px; text-align: center; }
+
+.footer { padding: 12px; border-top: 1px solid #edf1f5; }
+
+.footer button {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px;
+  border: 0;
+  border-radius: 8px;
+  background: #f1f4f8;
+  color: #244879;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
 }
+
+.footer button:hover { background: #e6edf5; }
+.footer button:disabled { opacity: 0.65; cursor: wait; }
 
 @media (max-width: 480px) {
-  .bellButton {
-    width: 35px;
-    height: 35px;
-    font-size: 16px;
-  }
-
-  .panel {
-    width: 290px;
-    left: -90px;
-  }
+  .bellButton { width: 36px; height: 36px; font-size: 15px; }
+  .panel { right: auto; left: -40px; width: min(350px, calc(100vw - 18px)); max-width: calc(100vw - 18px); }
+  .item { padding: 13px; }
 }
