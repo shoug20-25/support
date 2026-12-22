@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import {
   FaArrowRight,
@@ -20,6 +20,7 @@ const statusLabels = {
 
 function TicketDetails() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { id } = useParams();
 
   const [ticket, setTicket] = useState(null);
@@ -135,7 +136,35 @@ function TicketDetails() {
 
   useEffect(() => {
     loadTicket();
-  }, [loadTicket]);
+  }, [loadTicket, location.key]);
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`customer-ticket-rating-${id}`)
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'tickets', filter: `id=eq.${id}` },
+        () => loadTicket()
+      )
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'ticket_ratings', filter: `ticket_id=eq.${id}` },
+        () => loadTicket()
+      )
+      .subscribe();
+
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') loadTicket();
+    };
+    window.addEventListener('focus', refreshWhenVisible);
+    document.addEventListener('visibilitychange', refreshWhenVisible);
+
+    return () => {
+      window.removeEventListener('focus', refreshWhenVisible);
+      document.removeEventListener('visibilitychange', refreshWhenVisible);
+      supabase.removeChannel(channel);
+    };
+  }, [id, loadTicket]);
 
   // إرسال تقييم العميل
   const handleRatingSubmit = async () => {

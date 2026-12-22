@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   FaArrowRight,
   FaPaperclip,
@@ -19,6 +19,7 @@ import { logActivity } from '../lib/activityLogger';
 function EmployeeTicketDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [ticket, setTicket] = useState(null);
   const [reply, setReply] = useState('');
@@ -180,7 +181,7 @@ function EmployeeTicketDetails() {
 
   useEffect(() => {
     loadTicket();
-  }, [loadTicket]);
+  }, [loadTicket, location.key]);
 
   // تغيير حالة التذكرة
 // تغيير حالة التذكرة

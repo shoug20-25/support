@@ -168,6 +168,6 @@
 
 @media (max-width: 480px) {
   .bellButton { width: 36px; height: 36px; font-size: 15px; }
-  .panel { right: auto; left: -40px; width: min(350px, calc(100vw - 18px)); max-width: calc(100vw - 18px); }
+  .panel { right: 0; left: auto; width: min(350px, calc(100vw - 18px)); max-width: calc(100vw - 18px); }
   .item { padding: 13px; }
 }

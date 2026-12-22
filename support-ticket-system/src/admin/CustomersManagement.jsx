@@ -7,19 +7,23 @@ import {
   FaEye,
   FaTimes,
   FaPlus,
-  FaUser,
   FaEnvelope,
   FaPhone,
   FaIdCard,
   FaCheckCircle,
   FaExclamationCircle,
   FaCalendarAlt,
+  FaCreditCard,
+  FaEdit,
+  FaTrash,
+  FaSave,
 } from 'react-icons/fa';
 
 import { supabase } from '../lib/supabaseClient';
 import styles from './CustomersManagement.module.css';
 import { logActivity } from '../lib/activityLogger';
 import { SYSTEM_PRICES, SUBSCRIPTION_DURATIONS } from '../utils/subscriptionCatalog';
+import { manageAdminAccount } from '../lib/adminAccountApi';
 
 const initialForm = {
   full_name: '',
@@ -38,6 +42,10 @@ function CustomersManagement() {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [editingCustomer, setEditingCustomer] = useState(false);
+  const [accountActionLoading, setAccountActionLoading] = useState(false);
+  const [editCustomerForm, setEditCustomerForm] = useState(null);
+  const [editCustomerError, setEditCustomerError] = useState('');
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -49,6 +57,9 @@ function CustomersManagement() {
   const selectedProductPrice = formData.system_name
     ? SYSTEM_PRICES[formData.system_name]
     : null;
+  const selectedFinalPrice = selectedProductPrice === null
+    ? null
+    : Math.max(0, selectedProductPrice - Number(formData.discount_amount || 0));
 
   // جلب العملاء
   const fetchCustomers = async (isRefresh = false) => {
@@ -64,19 +75,31 @@ function CustomersManagement() {
       const [profilesResult, subscriptionsResult] = await Promise.all([
         supabase
           .from('profiles')
-          .select('id, username, full_name, email, phone, role, created_at')
+          .select('id, username, full_name, email, phone, role, created_at, is_active')
           .eq('role', 'customer')
+          .eq('is_active', true)
           .order('created_at', { ascending: false }),
-        supabase.from('subscriptions').select('customer_id'),
+        supabase
+          .from('subscriptions')
+          .select('customer_id, system_name, price, discount_amount, final_price, duration_months, start_date, end_date, status, payment_status')
+          .order('created_at', { ascending: false }),
       ]);
 
       if (profilesResult.error) throw profilesResult.error;
       if (subscriptionsResult.error) throw subscriptionsResult.error;
 
-      const subscribedCustomerIds = new Set(
-        (subscriptionsResult.data || []).map((subscription) => subscription.customer_id)
-      );
-      setCustomers((profilesResult.data || []).filter((profile) => subscribedCustomerIds.has(profile.id)));
+      const subscriptionsByCustomer = new Map();
+      (subscriptionsResult.data || []).forEach((subscription) => {
+        const rows = subscriptionsByCustomer.get(subscription.customer_id) || [];
+        rows.push(subscription);
+        subscriptionsByCustomer.set(subscription.customer_id, rows);
+      });
+      setCustomers((profilesResult.data || [])
+        .filter((profile) => subscriptionsByCustomer.has(profile.id))
+        .map((profile) => ({
+          ...profile,
+          subscriptions: subscriptionsByCustomer.get(profile.id),
+        })));
 
     } catch (error) {
       console.error('Customers loading error:', error);
@@ -137,6 +160,54 @@ function CustomersManagement() {
     setShowAddModal(false);
     setFormData(initialForm);
     setErrorMessage('');
+  };
+
+  const openCustomerDetails = (customer) => {
+    setSelectedCustomer(customer);
+    setEditingCustomer(false);
+    setEditCustomerError('');
+    setEditCustomerForm({
+      full_name: customer.full_name || '',
+      username: customer.username || '',
+      email: customer.email || '',
+      phone: customer.phone || '',
+    });
+  };
+
+  const saveCustomerChanges = async (event) => {
+    event.preventDefault();
+    if (!selectedCustomer || !editCustomerForm) return;
+    setAccountActionLoading(true);
+    setEditCustomerError('');
+    try {
+      await manageAdminAccount('update', selectedCustomer.id, editCustomerForm);
+      const updated = { ...selectedCustomer, ...editCustomerForm };
+      setSelectedCustomer(updated);
+      setEditingCustomer(false);
+      setSuccessMessage('تم تحديث بيانات العميل.');
+      await fetchCustomers(true);
+    } catch (error) {
+      setEditCustomerError(error.message || 'تعذر تحديث بيانات العميل.');
+    } finally {
+      setAccountActionLoading(false);
+    }
+  };
+
+  const deleteCustomer = async () => {
+    if (!selectedCustomer) return;
+    if (!window.confirm(`سيتم تعطيل دخول العميل ${selectedCustomer.full_name || ''} وإخفاء حسابه مع الاحتفاظ باشتراكاته وتذاكره. متابعة؟`)) return;
+    setAccountActionLoading(true);
+    setEditCustomerError('');
+    try {
+      await manageAdminAccount('delete', selectedCustomer.id);
+      setSelectedCustomer(null);
+      setSuccessMessage('تم تعطيل حساب العميل وإخفاؤه.');
+      await fetchCustomers(true);
+    } catch (error) {
+      setEditCustomerError(error.message || 'تعذر حذف حساب العميل.');
+    } finally {
+      setAccountActionLoading(false);
+    }
   };
 
   // إضافة عميل
@@ -405,7 +476,7 @@ function CustomersManagement() {
                           <button
                             type="button"
                             className={styles.detailsButton}
-                            onClick={() => setSelectedCustomer(customer)}
+                            onClick={() => openCustomerDetails(customer)}
                           >
                             <FaEye />
                             التفاصيل
@@ -569,6 +640,18 @@ function CustomersManagement() {
                     </small>
                   </label>
 
+                  <label className={styles.formField}>
+                    السعر بعد الخصم (ر.س)
+                    <input
+                      type="text"
+                      value={selectedFinalPrice === null
+                        ? 'اختاري نظامًا'
+                        : `${selectedFinalPrice.toLocaleString('en-US')} ر.س`}
+                      readOnly
+                      aria-readonly="true"
+                    />
+                  </label>
+
                 </div>
 
                 <div className={styles.passwordNotice}>
@@ -646,6 +729,46 @@ function CustomersManagement() {
                 </span>
               </div>
 
+              {editCustomerError && (
+                <div className={styles.errorMessage} role="alert">
+                  <FaExclamationCircle />
+                  {editCustomerError}
+                </div>
+              )}
+
+              {editingCustomer && editCustomerForm && (
+                <form className={styles.formGrid} onSubmit={saveCustomerChanges}>
+                  {[
+                    ['full_name', 'الاسم الكامل', 'text'],
+                    ['username', 'اسم المستخدم', 'text'],
+                    ['email', 'البريد الإلكتروني', 'email'],
+                    ['phone', 'رقم الجوال', 'tel'],
+                  ].map(([name, label, type]) => (
+                    <label className={styles.formField} key={name}>
+                      {label}
+                      <input
+                        type={type}
+                        name={name}
+                        value={editCustomerForm[name]}
+                        onChange={(event) => setEditCustomerForm((previous) => ({
+                          ...previous,
+                          [name]: event.target.value,
+                        }))}
+                        required
+                      />
+                    </label>
+                  ))}
+                  <div className={styles.modalFooter}>
+                    <button type="button" className={styles.cancelButton} onClick={() => setEditingCustomer(false)}>
+                      إلغاء التعديل
+                    </button>
+                    <button type="submit" className={styles.addButton} disabled={accountActionLoading}>
+                      <FaSave /> {accountActionLoading ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
               <div className={styles.detailsGrid}>
 
                 <div className={styles.detailItem}>
@@ -679,16 +802,6 @@ function CustomersManagement() {
                 </div>
 
                 <div className={styles.detailItem}>
-                  <FaUser />
-                  <div>
-                    <span>معرف الحساب</span>
-                    <strong dir="ltr">
-                      {selectedCustomer.id}
-                    </strong>
-                  </div>
-                </div>
-
-                <div className={styles.detailItem}>
                   <FaCalendarAlt />
                   <div>
                     <span>تاريخ التسجيل</span>
@@ -698,10 +811,55 @@ function CustomersManagement() {
                   </div>
                 </div>
 
+                <div className={styles.detailItem}>
+                  <FaCreditCard />
+                  <div>
+                    <span>إجمالي الدفع</span>
+                    <strong>
+                      {(selectedCustomer.subscriptions || []).reduce(
+                        (total, subscription) => total + Number(subscription.final_price ?? subscription.price ?? 0),
+                        0
+                      ).toLocaleString('en-US')} ر.س
+                    </strong>
+                  </div>
+                </div>
+
               </div>
+
+              {(selectedCustomer.subscriptions || []).length > 0 && (
+                <div className={styles.customerSubscriptions}>
+                  <h4>الأنظمة المشتركة بها</h4>
+                  {selectedCustomer.subscriptions.map((subscription) => (
+                    <div className={styles.customerSubscriptionRow} key={`${subscription.system_name}-${subscription.start_date}`}>
+                      <span>{subscription.system_name}</span>
+                      <strong>{Number(subscription.final_price ?? subscription.price ?? 0).toLocaleString('en-US')} ر.س</strong>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className={styles.modalFooter}>
+              {!editingCustomer && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.addButton}
+                    onClick={() => setEditingCustomer(true)}
+                    disabled={accountActionLoading}
+                  >
+                    <FaEdit /> تحرير
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.deleteButton}
+                    onClick={deleteCustomer}
+                    disabled={accountActionLoading}
+                  >
+                    <FaTrash /> حذف العميل
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 className={styles.cancelButton}

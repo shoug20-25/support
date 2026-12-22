@@ -556,6 +556,74 @@
   color: #26945b !important;
 }
 
+.planSelector {
+  display: flex;
+  align-items: stretch;
+  gap: 9px;
+}
+
+.planSelector select { flex: 1; min-width: 0; }
+
+.addPlanButton,
+.removePlanButton {
+  border: 1px solid #d5dee9;
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: #edf3fa;
+  color: #244879;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.addPlanButton:hover { background: #dce8f5; }
+
+.plansList { display: flex; flex-direction: column; gap: 12px; }
+
+.planCard {
+  padding: 14px;
+  border: 1px solid #dce6ec;
+  border-radius: 10px;
+  background: #fbfdff;
+}
+
+.planHeader { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.planHeader h4 { margin: 0 0 5px; color: #142c55; font-size: 14px; }
+.planHeader span { color: #8295a2; font-size: 11px; }
+.removePlanButton { flex: 0 0 auto; border-color: #f0c7cb; background: #fff2f3; color: #c0394b; }
+.removePlanButton:hover { background: #ffe7e9; }
+
+.planFields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+.planFields .formGroup { margin: 0; }
+
+.planTotal,
+.overallTotal {
+  margin-top: 12px;
+  padding: 11px 13px;
+  border-radius: 8px;
+  background: #edf3fa;
+  color: #526b82;
+  font-size: 12px;
+}
+
+.planTotal strong,
+.overallTotal strong { color: #244879; }
+.overallTotal { margin-top: 0; text-align: left; background: #eaf8f0; }
+
+.statusEditForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+  padding: 15px;
+  border: 1px solid #dce6ec;
+  border-radius: 9px;
+  background: #f8fbfe;
+}
+
+.statusEditActions { display: flex; justify-content: flex-start; gap: 9px; grid-column: 1 / -1; }
+.statusEditForm .formError { grid-column: 1 / -1; }
+
 .formError {
   padding: 11px;
   border-radius: 7px;
@@ -722,9 +790,15 @@
   }
 
   .formRow,
-  .detailsGrid {
+  .detailsGrid,
+  .planFields,
+  .statusEditForm {
     grid-template-columns: 1fr;
   }
+
+  .statusEditActions { grid-column: auto; flex-wrap: wrap; }
+
+  .planSelector { flex-direction: column; }
 
   .priceSummary {
     grid-template-columns: 1fr;

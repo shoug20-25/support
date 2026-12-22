@@ -19,14 +19,23 @@ const PAYMENT_LABELS = {
 
 const INITIAL_FORM = {
   customer_id: '',
-  system_name: '',
-  discount_amount: '0',
-  duration_months: '12',
-  start_date: '',
-  end_date: '',
+  plans: [],
   status: 'pending',
   payment_status: 'pending',
   notes: '',
+};
+
+const toDateInputValue = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const addDays = (dateValue, days) => {
+  const date = new Date(`${dateValue}T00:00:00`);
+  date.setDate(date.getDate() + days);
+  return toDateInputValue(date);
 };
 
 const SubscriptionsManagement = () => {
@@ -41,23 +50,18 @@ const SubscriptionsManagement = () => {
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [selectedSubscription, setSelectedSubscription] = useState(null);
+  const [editingSelectedSubscription, setEditingSelectedSubscription] = useState(false);
+  const [subscriptionStatusForm, setSubscriptionStatusForm] = useState({ status: '', payment_status: '' });
 
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
   const [formData, setFormData] = useState(INITIAL_FORM);
-
-  // السعر الأساسي حسب النظام
-  const selectedSystemPrice = formData.system_name
-    ? SYSTEM_PRICES[formData.system_name]
-    : null;
-
-  const discount = Number(formData.discount_amount || 0);
-
-  const finalPrice =
-    selectedSystemPrice !== null
-      ? Math.max(0, selectedSystemPrice - discount)
-      : null;
+  const [systemToAdd, setSystemToAdd] = useState('');
+  const formTotal = formData.plans.reduce((total, plan) => {
+    const price = Number(SYSTEM_PRICES[plan.system_name] || 0);
+    return total + Math.max(0, price - Number(plan.discount_amount || 0));
+  }, 0);
 
   // جلب البيانات
   const fetchData = async () => {
@@ -75,6 +79,7 @@ const SubscriptionsManagement = () => {
           .from('profiles')
           .select('id, username, full_name, phone')
           .eq('role', 'customer')
+          .eq('is_active', true)
           .order('full_name', { ascending: true }),
       ]);
 
@@ -163,36 +168,82 @@ const SubscriptionsManagement = () => {
     return `${Number(price || 0).toLocaleString('en-US')} ر.س`;
   };
 
-  // تغيير حقول النموذج
-  const handleFormChange = (e) => {
-    const { name, value } = e.target;
+  const suggestedStartDate = (customerId, systemName) => {
+    const today = toDateInputValue(new Date());
+    const previousEndDates = subscriptions
+      .filter((item) => item.customer_id === customerId && item.system_name === systemName)
+      .map((item) => item.end_date)
+      .filter((date) => date && date >= today)
+      .sort();
+    if (!previousEndDates.length) return today;
+    const nextStart = addDays(previousEndDates[previousEndDates.length - 1], 1);
+    return nextStart > today ? nextStart : today;
+  };
 
+  const handleFormChange = (event) => {
+    const { name, value } = event.target;
     setFormData((previous) => {
-      const updated = {
-        ...previous,
-        [name]: value,
-      };
-
-      if (name === 'system_name') {
-        updated.discount_amount = '0';
+      if (name === 'customer_id') {
+        return {
+          ...previous,
+          customer_id: value,
+          plans: previous.plans.map((plan) => {
+            const start_date = value
+              ? suggestedStartDate(value, plan.system_name)
+              : toDateInputValue(new Date());
+            return {
+              ...plan,
+              start_date,
+              end_date: calculateSubscriptionEndDate(start_date, plan.duration_months),
+            };
+          }),
+        };
       }
-
-      if (name === 'start_date' || name === 'duration_months') {
-        updated.end_date = calculateSubscriptionEndDate(
-          updated.start_date,
-          updated.duration_months
-        );
-      }
-
-      return updated;
+      return { ...previous, [name]: value };
     });
+    setFormError('');
+  };
 
+  const addSystemToSubscription = () => {
+    if (!systemToAdd) return;
+    if (formData.plans.some((plan) => plan.system_name === systemToAdd)) {
+      setFormError('النظام مضاف بالفعل. اختاري نظامًا آخر أو احذفيه أولًا.');
+      return;
+    }
+    const start_date = formData.customer_id
+      ? suggestedStartDate(formData.customer_id, systemToAdd)
+      : toDateInputValue(new Date());
+    const plan = {
+      system_name: systemToAdd,
+      discount_amount: '0',
+      duration_months: '12',
+      start_date,
+      end_date: calculateSubscriptionEndDate(start_date, 12),
+    };
+    setFormData((previous) => ({ ...previous, plans: [...previous.plans, plan] }));
+    setSystemToAdd('');
+    setFormError('');
+  };
+
+  const updatePlan = (systemName, field, value) => {
+    setFormData((previous) => ({
+      ...previous,
+      plans: previous.plans.map((plan) => {
+        if (plan.system_name !== systemName) return plan;
+        const updated = { ...plan, [field]: value };
+        if (field === 'duration_months' || field === 'start_date') {
+          updated.end_date = calculateSubscriptionEndDate(updated.start_date, updated.duration_months);
+        }
+        return updated;
+      }),
+    }));
     setFormError('');
   };
 
   // إعادة ضبط النموذج
   const resetForm = () => {
-    setFormData(INITIAL_FORM);
+    setFormData({ ...INITIAL_FORM, plans: [] });
+    setSystemToAdd('');
     setFormError('');
   };
 
@@ -207,79 +258,89 @@ const SubscriptionsManagement = () => {
     e.preventDefault();
     setFormError('');
 
-    if (
-      !formData.customer_id ||
-      !formData.system_name ||
-      !formData.start_date ||
-      !formData.duration_months
-    ) {
-      setFormError('يرجى تعبئة جميع الحقول المطلوبة.');
+    if (!formData.customer_id || formData.plans.length === 0) {
+      setFormError('اختاري العميل وأضيفي نظامًا واحدًا على الأقل.');
       return;
     }
 
-    const originalPrice = SYSTEM_PRICES[formData.system_name];
+    const subscriptionRows = [];
+    for (const plan of formData.plans) {
+      const originalPrice = SYSTEM_PRICES[plan.system_name];
+      const discountAmount = Number(plan.discount_amount);
+      const duration = Number(plan.duration_months);
+      const endDate = calculateSubscriptionEndDate(plan.start_date, duration);
 
-    if (originalPrice === null || originalPrice === undefined) {
-      setFormError('سعر هذا النظام غير محدد حتى الآن.');
-      return;
+      if (originalPrice === undefined || originalPrice === null) {
+        setFormError(`سعر نظام ${plan.system_name} غير محدد.`);
+        return;
+      }
+      if (!Number.isFinite(discountAmount) || discountAmount < 0 || discountAmount > originalPrice) {
+        setFormError(`خصم نظام ${plan.system_name} يجب أن يكون بين صفر والسعر الأساسي.`);
+        return;
+      }
+      if (![6, 12].includes(duration)) {
+        setFormError(`مدة نظام ${plan.system_name} يجب أن تكون 6 أو 12 شهرًا.`);
+        return;
+      }
+      if (!endDate || endDate <= plan.start_date) {
+        setFormError(`تاريخ اشتراك نظام ${plan.system_name} غير صحيح.`);
+        return;
+      }
+
+      const overlaps = subscriptions.some((existing) =>
+        existing.customer_id === formData.customer_id &&
+        existing.system_name === plan.system_name &&
+        existing.start_date <= endDate &&
+        existing.end_date >= plan.start_date
+      );
+      if (overlaps) {
+        setFormError(
+          `لا يمكن إضافة ${plan.system_name} خلال فترة اشتراك سابق. اختاري بداية بعد ${formatDate(subscriptions
+            .filter((item) => item.customer_id === formData.customer_id && item.system_name === plan.system_name && item.end_date >= plan.start_date)
+            .map((item) => item.end_date)
+            .sort()
+            .at(-1))}.`
+        );
+        return;
+      }
+
+      subscriptionRows.push({
+        customer_id: formData.customer_id,
+        system_name: plan.system_name,
+        price: originalPrice,
+        discount_amount: discountAmount,
+        final_price: originalPrice - discountAmount,
+        duration_months: duration,
+        start_date: plan.start_date,
+        end_date: endDate,
+        status: formData.status,
+        payment_status: formData.payment_status,
+        notes: formData.notes.trim() || null,
+      });
     }
-
-    const discountAmount = Number(formData.discount_amount);
-    const duration = Number(formData.duration_months);
-
-    if (
-      !Number.isFinite(discountAmount) ||
-      discountAmount < 0 ||
-      discountAmount > originalPrice
-    ) {
-      setFormError('الخصم يجب أن يكون بين صفر والسعر الأساسي.');
-      return;
-    }
-
-    if (!Number.isInteger(duration) || duration <= 0) {
-      setFormError('مدة الاشتراك يجب أن تكون عددًا صحيحًا أكبر من صفر.');
-      return;
-    }
-
-    const endDate = calculateSubscriptionEndDate(formData.start_date, duration);
-
-    if (!endDate || endDate <= formData.start_date) {
-      setFormError('تاريخ الانتهاء يجب أن يكون بعد تاريخ البداية.');
-      return;
-    }
-
-    const calculatedFinalPrice = originalPrice - discountAmount;
 
     setSaving(true);
 
     try {
       const { error: insertError } = await supabase
         .from('subscriptions')
-        .insert({
-          customer_id: formData.customer_id,
-          system_name: formData.system_name,
-          price: originalPrice,
-          discount_amount: discountAmount,
-          final_price: calculatedFinalPrice,
-          duration_months: duration,
-          start_date: formData.start_date,
-          end_date: endDate,
-          status: formData.status,
-          payment_status: formData.payment_status,
-          notes: formData.notes.trim() || null,
-        });
+        .insert(subscriptionRows);
 
       if (insertError) {
-  console.error('Subscription insert error:', insertError);
-  setFormError('تعذرت إضافة الاشتراك. تأكدي من صلاحيات المدير والبيانات.');
-  return;
-}
+        console.error('Subscription insert error:', insertError);
+        setFormError(
+          insertError.code === '23P01'
+            ? 'لا يمكن إضافة اشتراك متداخل مع فترة سابقة لنفس النظام.'
+            : `تعذرت إضافة الاشتراك: ${insertError.message}`
+        );
+        return;
+      }
 
 // تسجيل النشاط بعد نجاح الإضافة
 await logActivity({
   action: 'create',
   entityType: 'subscription',
-  description: `تم إنشاء اشتراك جديد للعميل في نظام ${formData.system_name}`,
+  description: `تم إنشاء اشتراك للعميل في الأنظمة: ${subscriptionRows.map((row) => row.system_name).join('، ')}`,
 });
 
 setShowAddModal(false);
@@ -292,6 +353,35 @@ await fetchData();
 } finally {
   setSaving(false);
 }
+  };
+
+  const saveSubscriptionStatus = async (event) => {
+    event.preventDefault();
+    if (!selectedSubscription) return;
+    setSaving(true);
+    setFormError('');
+    try {
+      const { error: updateError } = await supabase
+        .from('subscriptions')
+        .update(subscriptionStatusForm)
+        .eq('id', selectedSubscription.id);
+      if (updateError) throw updateError;
+
+      const updated = { ...selectedSubscription, ...subscriptionStatusForm };
+      setSelectedSubscription(updated);
+      setEditingSelectedSubscription(false);
+      await logActivity({
+        action: 'update',
+        entityType: 'subscription',
+        entityId: selectedSubscription.id,
+        description: `تم تحديث حالة اشتراك ${selectedSubscription.system_name}`,
+      });
+      await fetchData();
+    } catch (updateError) {
+      setFormError(updateError.message || 'تعذر تحديث حالة الاشتراك.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -470,7 +560,15 @@ await fetchData();
                     <td>
                       <button
                         className={styles.detailsButton}
-                        onClick={() => setSelectedSubscription(item)}
+                        onClick={() => {
+                          setSelectedSubscription(item);
+                          setEditingSelectedSubscription(false);
+                          setFormError('');
+                          setSubscriptionStatusForm({
+                            status: item.status || 'pending',
+                            payment_status: item.payment_status || 'pending',
+                          });
+                        }}
                       >
                         عرض التفاصيل
                       </button>
@@ -543,115 +641,104 @@ await fetchData();
                 </div>
 
                 <div className={styles.formGroup}>
-                  <label>النظام *</label>
-                  <select
-                    name="system_name"
-                    value={formData.system_name}
-                    onChange={handleFormChange}
-                    required
-                  >
-                    <option value="">اختاري النظام</option>
-
-                    {Object.entries(SYSTEM_PRICES).map(([system, price]) => (
-                      <option
-                        key={system}
-                        value={system}
-                        disabled={price === null}
-                      >
-                        {system}
-                        {price === null
-                          ? ' - السعر غير محدد'
-                          : ` - ${price} ريال`}
-                      </option>
-                    ))}
-                  </select>
-
+                  <label htmlFor="subscription-system-picker">الأنظمة المطلوبة *</label>
+                  <div className={styles.planSelector}>
+                    <select
+                      id="subscription-system-picker"
+                      value={systemToAdd}
+                      onChange={(event) => setSystemToAdd(event.target.value)}
+                    >
+                      <option value="">اختاري نظامًا لإضافته</option>
+                      {Object.entries(SYSTEM_PRICES).map(([system, price]) => (
+                        <option key={system} value={system}>
+                          {system} — {formatPrice(price)}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" className={styles.addPlanButton} onClick={addSystemToSubscription}>
+                      + إضافة النظام
+                    </button>
+                  </div>
                   <small className={styles.helperText}>
-                    الأنظمة التي لم يُحدد سعرها لن تكون متاحة للإضافة.
+                    يمكنك إضافة أكثر من نظام، وتحديد مدة وخصم مستقلين لكل نظام.
                   </small>
                 </div>
 
-                {/* الأسعار والخصم */}
-                <div className={styles.priceSummary}>
-                  <div>
-                    <span>السعر الأساسي</span>
-                    <strong>
-                      {selectedSystemPrice !== null
-                        ? formatPrice(selectedSystemPrice)
-                        : '—'}
-                    </strong>
-                  </div>
+                <div className={styles.plansList}>
+                  {formData.plans.map((plan) => {
+                    const price = Number(SYSTEM_PRICES[plan.system_name] || 0);
+                    const discountAmount = Number(plan.discount_amount || 0);
+                    const planEndDate = calculateSubscriptionEndDate(plan.start_date, plan.duration_months);
+                    return (
+                      <section className={styles.planCard} key={plan.system_name}>
+                        <div className={styles.planHeader}>
+                          <div>
+                            <h4>{plan.system_name}</h4>
+                            <span>السعر الأساسي: {formatPrice(price)}</span>
+                          </div>
+                          <button
+                            type="button"
+                            className={styles.removePlanButton}
+                            onClick={() => setFormData((previous) => ({
+                              ...previous,
+                              plans: previous.plans.filter((item) => item.system_name !== plan.system_name),
+                            }))}
+                            aria-label={`حذف ${plan.system_name} من الاشتراك`}
+                          >
+                            إزالة
+                          </button>
+                        </div>
 
-                  <div>
-                    <span>الخصم</span>
-                    <strong className={styles.discountValue}>
-                      {formatPrice(discount || 0)}
-                    </strong>
-                  </div>
+                        <div className={styles.planFields}>
+                          <label className={styles.formGroup}>
+                            المدة
+                            <select
+                              value={plan.duration_months}
+                              onChange={(event) => updatePlan(plan.system_name, 'duration_months', event.target.value)}
+                            >
+                              <option value="6">6 أشهر</option>
+                              <option value="12">12 شهرًا</option>
+                            </select>
+                          </label>
+                          <label className={styles.formGroup}>
+                            الخصم (ر.س)
+                            <input
+                              type="number"
+                              min="0"
+                              max={price}
+                              step="0.01"
+                              value={plan.discount_amount}
+                              onChange={(event) => updatePlan(plan.system_name, 'discount_amount', event.target.value)}
+                            />
+                          </label>
+                          <label className={styles.formGroup}>
+                            تاريخ البداية
+                            <input
+                              type="date"
+                              value={plan.start_date}
+                              min={suggestedStartDate(formData.customer_id, plan.system_name)}
+                              onChange={(event) => updatePlan(plan.system_name, 'start_date', event.target.value)}
+                            />
+                          </label>
+                          <label className={styles.formGroup}>
+                            تاريخ الانتهاء
+                            <input type="date" value={planEndDate} readOnly />
+                          </label>
+                        </div>
 
-                  <div className={styles.finalPriceBox}>
-                    <span>السعر النهائي</span>
-                    <strong>
-                      {finalPrice !== null
-                        ? formatPrice(finalPrice)
-                        : '—'}
-                    </strong>
-                  </div>
+                        <div className={styles.planTotal}>
+                          السعر بعد الخصم: <strong>{formatPrice(Math.max(0, price - discountAmount))}</strong>
+                        </div>
+                      </section>
+                    );
+                  })}
                 </div>
 
-                <div className={styles.formRow}>
-                  <div className={styles.formGroup}>
-                    <label>قيمة الخصم (ريال)</label>
-                    <input
-                      type="number"
-                      name="discount_amount"
-                      min="0"
-                      max={selectedSystemPrice ?? 0}
-                      step="0.01"
-                      value={formData.discount_amount}
-                      onChange={handleFormChange}
-                      disabled={selectedSystemPrice === null}
-                    />
-                    <small className={styles.helperText}>
-                      لا يمكن أن يتجاوز الخصم السعر الأساسي.
-                    </small>
+                {formData.plans.length > 0 && (
+                  <div className={styles.overallTotal}>
+                    إجمالي الاشتراكات: <strong>{formatPrice(formTotal)}</strong>
                   </div>
-
-                  <div className={styles.formGroup}>
-                    <label>مدة الاشتراك بالأشهر *</label>
-                    <select
-                      name="duration_months"
-                      value={formData.duration_months}
-                      onChange={handleFormChange}
-                      required
-                    >
-                      <option value="6">6 أشهر</option>
-                      <option value="12">12 شهرًا</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className={styles.formRow}>
-                  <div className={styles.formGroup}>
-                    <label>تاريخ البداية *</label>
-                    <input
-                      type="date"
-                      name="start_date"
-                      value={formData.start_date}
-                      onChange={handleFormChange}
-                      required
-                    />
-                  </div>
-
-                  <div className={styles.formGroup}>
-                    <label>تاريخ الانتهاء</label>
-                    <input
-                      type="date"
-                      value={formData.end_date}
-                      readOnly
-                    />
-                  </div>
-                </div>
+                )}
 
                 <div className={styles.formRow}>
                   <div className={styles.formGroup}>
@@ -716,7 +803,7 @@ await fetchData();
                   disabled={
                     saving ||
                     customers.length === 0 ||
-                    selectedSystemPrice === null
+                    formData.plans.length === 0
                   }
                 >
                   {saving ? 'جاري الحفظ...' : 'حفظ الاشتراك'}
@@ -842,9 +929,69 @@ await fetchData();
                   <p>{selectedSubscription.notes}</p>
                 </div>
               )}
+
+              {editingSelectedSubscription && (
+                <form className={styles.statusEditForm} onSubmit={saveSubscriptionStatus}>
+                  <label className={styles.formGroup}>
+                    حالة الاشتراك
+                    <select
+                      value={subscriptionStatusForm.status}
+                      onChange={(event) => setSubscriptionStatusForm((previous) => ({
+                        ...previous,
+                        status: event.target.value,
+                      }))}
+                    >
+                      {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                        <option value={value} key={value}>{label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className={styles.formGroup}>
+                    حالة الدفع
+                    <select
+                      value={subscriptionStatusForm.payment_status}
+                      onChange={(event) => setSubscriptionStatusForm((previous) => ({
+                        ...previous,
+                        payment_status: event.target.value,
+                      }))}
+                    >
+                      {Object.entries(PAYMENT_LABELS).map(([value, label]) => (
+                        <option value={value} key={value}>{label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {formError && <div className={styles.formError}>{formError}</div>}
+                  <div className={styles.statusEditActions}>
+                    <button type="button" className={styles.cancelButton} onClick={() => setEditingSelectedSubscription(false)}>
+                      إلغاء
+                    </button>
+                    <button type="submit" className={styles.saveButton} disabled={saving}>
+                      {saving ? 'جارٍ الحفظ...' : 'حفظ الحالة'}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
 
             <div className={styles.modalFooter}>
+              {!editingSelectedSubscription && (
+                ['pending', 'expired'].includes(selectedSubscription.status) ||
+                Boolean(selectedSubscription.end_date && selectedSubscription.end_date < toDateInputValue(new Date()))
+              ) && (
+                <button
+                  className={styles.saveButton}
+                  onClick={() => {
+                    setSubscriptionStatusForm({
+                      status: selectedSubscription.status,
+                      payment_status: selectedSubscription.payment_status || 'pending',
+                    });
+                    setEditingSelectedSubscription(true);
+                  }}
+                  type="button"
+                >
+                  تحرير الحالة والدفع
+                </button>
+              )}
               <button
                 className={styles.saveButton}
                 onClick={() => setSelectedSubscription(null)}

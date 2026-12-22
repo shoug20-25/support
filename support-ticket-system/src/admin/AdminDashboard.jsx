@@ -93,7 +93,7 @@ function AdminDashboard() {
 
         supabase
           .from('profiles')
-          .select('id, full_name, username, role'),
+          .select('id, full_name, username, role, is_active'),
       ]);
 
       if (ticketsResult.error) {
@@ -154,10 +154,10 @@ function AdminDashboard() {
         resolvedTickets,
         closedTickets,
         employees: profiles.filter(
-          (profile) => profile.role === 'employee'
+          (profile) => profile.role === 'employee' && profile.is_active !== false
         ).length,
         customers: profiles.filter(
-          (profile) => profile.role === 'customer'
+          (profile) => profile.role === 'customer' && profile.is_active !== false
         ).length,
         latestTickets,
       });

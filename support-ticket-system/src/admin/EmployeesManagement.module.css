@@ -567,6 +567,14 @@
   background: #142c55;
 }
 
+.modalFooter .deleteButton {
+  border-color: #f0c7cb;
+  background: #fff2f3;
+  color: #c0394b;
+}
+
+.modalFooter .deleteButton:hover { background: #ffe7e9; }
+
 @media (max-width: 800px) {
   .pageHeader {
     align-items: flex-start;

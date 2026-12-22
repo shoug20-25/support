@@ -102,9 +102,12 @@
 
 .notificationButton {
   position: relative;
-
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 42px;
   height: 42px;
+  padding: 0;
 
   border: 0;
   border-radius: 10px;
@@ -113,6 +116,7 @@
   color: #244879;
 
   font-size: 17px;
+  line-height: 1;
   cursor: pointer;
 }
 

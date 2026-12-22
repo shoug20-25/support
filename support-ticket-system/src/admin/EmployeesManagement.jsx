@@ -12,11 +12,15 @@ import {
   FaUserTie,
   FaPlus,
   FaEnvelope,
+  FaEdit,
+  FaTrash,
+  FaSave,
 } from 'react-icons/fa';
 
 import { supabase } from '../lib/supabaseClient';
 import styles from './EmployeesManagement.module.css';
 import { logActivity } from '../lib/activityLogger';
+import { manageAdminAccount } from '../lib/adminAccountApi';
 
 const EMAIL_DOMAIN = '@demo.com';
 
@@ -31,6 +35,10 @@ function EmployeesManagement() {
   const [employees, setEmployees] = useState([]);
   const [search, setSearch] = useState('');
   const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [editingEmployee, setEditingEmployee] = useState(false);
+  const [accountActionLoading, setAccountActionLoading] = useState(false);
+  const [editEmployeeForm, setEditEmployeeForm] = useState(null);
+  const [editEmployeeError, setEditEmployeeError] = useState('');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -50,9 +58,10 @@ function EmployeesManagement() {
       const { data, error } = await supabase
         .from('profiles')
         .select(
-          'id, username, full_name, email, phone, role, created_at'
+          'id, username, full_name, email, phone, role, created_at, is_active'
         )
         .eq('role', 'employee')
+        .eq('is_active', true)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
@@ -212,6 +221,53 @@ function EmployeesManagement() {
     }
   };
 
+  const openEmployeeDetails = (employee) => {
+    setSelectedEmployee(employee);
+    setEditingEmployee(false);
+    setEditEmployeeError('');
+    setEditEmployeeForm({
+      full_name: employee.full_name || '',
+      username: employee.username || '',
+      email: employee.email || '',
+      phone: employee.phone || '',
+    });
+  };
+
+  const saveEmployeeChanges = async (event) => {
+    event.preventDefault();
+    if (!selectedEmployee || !editEmployeeForm) return;
+    setAccountActionLoading(true);
+    setEditEmployeeError('');
+    try {
+      await manageAdminAccount('update', selectedEmployee.id, editEmployeeForm);
+      setSelectedEmployee({ ...selectedEmployee, ...editEmployeeForm });
+      setEditingEmployee(false);
+      setSuccessMessage('تم تحديث بيانات الموظف.');
+      await loadEmployees();
+    } catch (error) {
+      setEditEmployeeError(error.message || 'تعذر تحديث بيانات الموظف.');
+    } finally {
+      setAccountActionLoading(false);
+    }
+  };
+
+  const deleteEmployee = async () => {
+    if (!selectedEmployee) return;
+    if (!window.confirm(`سيتم تعطيل دخول الموظف ${selectedEmployee.full_name || ''} وإخفاء حسابه مع الاحتفاظ بسجلات التذاكر. متابعة؟`)) return;
+    setAccountActionLoading(true);
+    setEditEmployeeError('');
+    try {
+      await manageAdminAccount('delete', selectedEmployee.id);
+      setSelectedEmployee(null);
+      setSuccessMessage('تم تعطيل حساب الموظف وإخفاؤه.');
+      await loadEmployees();
+    } catch (error) {
+      setEditEmployeeError(error.message || 'تعذر حذف حساب الموظف.');
+    } finally {
+      setAccountActionLoading(false);
+    }
+  };
+
   return (
     <main className={styles.page} dir="rtl">
 
@@ -363,7 +419,7 @@ function EmployeesManagement() {
                       <button
                         type="button"
                         className={styles.detailsButton}
-                        onClick={() => setSelectedEmployee(employee)}
+                        onClick={() => openEmployeeDetails(employee)}
                       >
                         <FaEye />
                         التفاصيل
@@ -569,6 +625,44 @@ function EmployeesManagement() {
 
             <div className={styles.detailsList}>
 
+              {editEmployeeError && (
+                <div className={styles.errorMessage} role="alert">
+                  {editEmployeeError}
+                </div>
+              )}
+
+              {editingEmployee && editEmployeeForm && (
+                <form className={styles.addEmployeeForm} onSubmit={saveEmployeeChanges}>
+                  {[
+                    ['full_name', 'الاسم الكامل', 'text'],
+                    ['username', 'اسم المستخدم', 'text'],
+                    ['email', 'البريد الإلكتروني', 'email'],
+                    ['phone', 'رقم الجوال', 'tel'],
+                  ].map(([name, label, type]) => (
+                    <label key={name}>
+                      {label}
+                      <input
+                        type={type}
+                        value={editEmployeeForm[name]}
+                        onChange={(event) => setEditEmployeeForm((previous) => ({
+                          ...previous,
+                          [name]: event.target.value,
+                        }))}
+                        required
+                      />
+                    </label>
+                  ))}
+                  <div className={styles.formActions}>
+                    <button type="button" className={styles.cancelButton} onClick={() => setEditingEmployee(false)}>
+                      إلغاء التعديل
+                    </button>
+                    <button type="submit" className={styles.addButton} disabled={accountActionLoading}>
+                      <FaSave /> {accountActionLoading ? 'جارٍ الحفظ...' : 'حفظ التغييرات'}
+                    </button>
+                  </div>
+                </form>
+              )}
+
               <div className={styles.detailItem}>
                 <FaUser />
                 <div>
@@ -620,6 +714,26 @@ function EmployeesManagement() {
             </div>
 
             <div className={styles.modalFooter}>
+              {!editingEmployee && (
+                <>
+                  <button
+                    type="button"
+                    className={styles.addButton}
+                    onClick={() => setEditingEmployee(true)}
+                    disabled={accountActionLoading}
+                  >
+                    <FaEdit /> تحرير
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.deleteButton}
+                    onClick={deleteEmployee}
+                    disabled={accountActionLoading}
+                  >
+                    <FaTrash /> حذف الموظف
+                  </button>
+                </>
+              )}
               <button
                 type="button"
                 onClick={() => setSelectedEmployee(null)}

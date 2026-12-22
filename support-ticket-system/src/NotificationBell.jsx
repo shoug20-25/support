@@ -119,7 +119,8 @@ function NotificationBell() {
     navigate(
       role === 'employee'
         ? `/employee/tickets/${notification.ticket_id}`
-        : `/tickets/${notification.ticket_id}`
+        : `/tickets/${notification.ticket_id}`,
+      { state: { notificationRefreshToken: Date.now() } }
     );
   };
 
