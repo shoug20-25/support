@@ -2,13 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import styles from './SubscriptionsManagement.module.css';
 import { logActivity } from '../lib/activityLogger';
-
-const SYSTEM_PRICES = {
-  'النظام المحاسبي والفوترة الإلكترونية': 575,
-  'تيلكس': null,
-  'أطلس': null,
-  'أثر': null,
-};
+import { SYSTEM_PRICES, calculateSubscriptionEndDate } from '../utils/subscriptionCatalog';
 
 const STATUS_LABELS = {
   pending: 'معلق',
@@ -169,31 +163,6 @@ const SubscriptionsManagement = () => {
     return `${Number(price || 0).toLocaleString('en-US')} ر.س`;
   };
 
-  // حساب تاريخ الانتهاء
-  const calculateEndDate = (startDate, months) => {
-    if (!startDate || !months) return '';
-
-    const date = new Date(`${startDate}T00:00:00`);
-    const originalDay = date.getDate();
-
-    date.setDate(1);
-    date.setMonth(date.getMonth() + Number(months));
-
-    const lastDay = new Date(
-      date.getFullYear(),
-      date.getMonth() + 1,
-      0
-    ).getDate();
-
-    date.setDate(Math.min(originalDay, lastDay));
-
-    return [
-      date.getFullYear(),
-      String(date.getMonth() + 1).padStart(2, '0'),
-      String(date.getDate()).padStart(2, '0'),
-    ].join('-');
-  };
-
   // تغيير حقول النموذج
   const handleFormChange = (e) => {
     const { name, value } = e.target;
@@ -209,7 +178,7 @@ const SubscriptionsManagement = () => {
       }
 
       if (name === 'start_date' || name === 'duration_months') {
-        updated.end_date = calculateEndDate(
+        updated.end_date = calculateSubscriptionEndDate(
           updated.start_date,
           updated.duration_months
         );
@@ -272,7 +241,7 @@ const SubscriptionsManagement = () => {
       return;
     }
 
-    const endDate = calculateEndDate(formData.start_date, duration);
+    const endDate = calculateSubscriptionEndDate(formData.start_date, duration);
 
     if (!endDate || endDate <= formData.start_date) {
       setFormError('تاريخ الانتهاء يجب أن يكون بعد تاريخ البداية.');
@@ -650,15 +619,15 @@ await fetchData();
 
                   <div className={styles.formGroup}>
                     <label>مدة الاشتراك بالأشهر *</label>
-                    <input
-                      type="number"
+                    <select
                       name="duration_months"
-                      min="1"
-                      step="1"
                       value={formData.duration_months}
                       onChange={handleFormChange}
                       required
-                    />
+                    >
+                      <option value="6">6 أشهر</option>
+                      <option value="12">12 شهرًا</option>
+                    </select>
                   </div>
                 </div>
 

@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   FaUserCircle,
   FaTicketAlt,
@@ -6,371 +8,206 @@ import {
   FaChevronDown,
 } from 'react-icons/fa';
 
-import { useNavigate } from 'react-router-dom';
-import { useState, useRef, useEffect } from 'react';
 import styles from './Dashboard.module.css';
 import { supabase } from '../lib/supabaseClient';
 
-
-// بيانات الاشتراكات الحالية
-const subscriptions = [
-  {
-    id: 1,
-    name: 'نظام ماتركس',
-    startDate: '6-5-2026',
-    endDate: '12-12-2026',
-    status: 'active',
-  },
-  {
-    id: 2,
-    name: 'نظام أطلس',
-    startDate: '14-6-2026',
-    endDate: '15-2-2027',
-    status: 'active',
-  },
-  {
-    id: 3,
-    name: 'نظام تِلكس',
-    startDate: '29-12-2025',
-    endDate: '14-5-2026',
-    status: 'expired',
-  },
-];
-
-// تحويل حالة التذكرة إلى نص عربي
-const statusLabels = {
+const STATUS_LABELS = {
   new: 'جديدة',
   inProgress: 'قيد المعالجة',
-  resolved: 'بانتظار تقييمك',
+  resolved: 'تمت المعالجة',
   closed: 'مغلقة',
 };
 
-// حساب الوقت منذ آخر تحديث
-function getRelativeTime(date) {
-  if (!date) return '';
-
-  const now = new Date();
-  const updated = new Date(date);
-
-  const difference = now - updated;
-
-  if (Number.isNaN(difference) || difference < 0) {
-    return '';
-  }
-
-  const minutes = Math.floor(difference / (1000 * 60));
-  const hours = Math.floor(minutes / 60);
-  const days = Math.floor(hours / 24);
-
-  if (minutes < 1) return 'الآن';
-  if (minutes < 60) return `منذ ${minutes} دقيقة`;
-  if (hours < 24) return `منذ ${hours} ساعة`;
-  if (days === 1) return 'منذ يوم';
-  if (days < 7) return `منذ ${days} أيام`;
-
-  return updated.toLocaleDateString('ar-SA');
+function formatDate(date) {
+  if (!date) return 'غير محدد';
+  return new Date(date).toLocaleDateString('ar-SA', {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
 }
 
 function Dashboard() {
   const navigate = useNavigate();
-
-  const [username, setUsername] = useState('المستخدم');
+  const [username, setUsername] = useState('');
+  const [subscriptions, setSubscriptions] = useState([]);
+  const [selectedSubscription, setSelectedSubscription] = useState(null);
   const [tickets, setTickets] = useState([]);
-
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState('');
-
-  const [selectedSubscription, setSelectedSubscription] = useState(
-    subscriptions[0]
-  );
-
+  const [error, setError] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
-
   const dropdownRef = useRef(null);
 
-  // إغلاق قائمة الاشتراكات عند الضغط خارجها
   useEffect(() => {
-    function handleClickOutside(event) {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target)
-      ) {
-        setDropdownOpen(false);
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside);
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, []);
-
-  // جلب بيانات العميل وتذاكره من Supabase
-  useEffect(() => {
-    let isMounted = true;
+    let active = true;
 
     const loadDashboard = async () => {
       try {
-        setLoading(true);
-        setLoadError('');
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        if (!authData.user) throw new Error('يرجى تسجيل الدخول مجددًا.');
 
-        // التحقق من المستخدم الحالي
-        const { data: authData, error: authError } =
-          await supabase.auth.getUser();
+        const userId = authData.user.id;
+        const [profileResult, subscriptionResult, ticketResult] = await Promise.all([
+          supabase.from('profiles').select('full_name, username').eq('id', userId).maybeSingle(),
+          supabase.from('subscriptions')
+            .select('id, system_name, start_date, end_date, status, payment_status')
+            .eq('customer_id', userId)
+            .order('created_at', { ascending: false }),
+          supabase.from('tickets')
+            .select('id, title, content, status, created_at')
+            .eq('customer_id', userId)
+            .order('created_at', { ascending: false })
+            .limit(5),
+        ]);
 
-        if (authError || !authData.user) {
-          throw new Error('يرجى تسجيل الدخول مجددًا');
-        }
+        if (profileResult.error) throw profileResult.error;
+        if (subscriptionResult.error) throw subscriptionResult.error;
+        if (ticketResult.error) throw ticketResult.error;
 
-        const customerId = authData.user.id;
-
-        // جلب بيانات العميل
-        const { data: profile, error: profileError } =
-          await supabase
-            .from('profiles')
-            .select('username, full_name')
-            .eq('id', customerId)
-            .single();
-
-        if (profileError) throw profileError;
-
-        // جلب تذاكر العميل فقط
-        const { data, error } = await supabase
-          .from('tickets')
-          .select('*')
-          .eq('customer_id', customerId)
-          .order('created_at', { ascending: false });
-
-        if (error) throw error;
-
-        if (isMounted) {
-          setUsername(
-            profile?.full_name ||
-            profile?.username ||
-            authData.user.email ||
-            'المستخدم'
-          );
-
-          setTickets(data || []);
-        }
-      } catch (error) {
-        console.error('Customer dashboard error:', error);
-
-        if (isMounted) {
-          setLoadError(
-            error.message || 'حدث خطأ أثناء تحميل بيانات لوحة التحكم'
-          );
-        }
+        if (!active) return;
+        setUsername(profileResult.data?.full_name || profileResult.data?.username || authData.user.email || 'عميلنا');
+        setSubscriptions(subscriptionResult.data || []);
+        setSelectedSubscription((subscriptionResult.data || [])[0] || null);
+        setTickets(ticketResult.data || []);
+      } catch (loadError) {
+        console.error('Customer dashboard loading error:', loadError);
+        if (active) setError(loadError.message || 'تعذر تحميل بيانات الحساب.');
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        if (active) setLoading(false);
       }
     };
 
     loadDashboard();
-
     return () => {
-      isMounted = false;
+      active = false;
     };
   }, []);
 
-  // حساب الإحصائيات
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   const openTickets = tickets.filter(
-    (ticket) => ticket.status !== 'closed'
-  );
-
+    (ticket) => ticket.status === 'new' || ticket.status === 'inProgress'
+  ).length;
   const closedTickets = tickets.filter(
-    (ticket) => ticket.status === 'closed'
-  );
-
-  // أحدث التذاكر
-  const recentTickets = tickets.slice(0, 3);
+    (ticket) => ticket.status === 'resolved' || ticket.status === 'closed'
+  ).length;
 
   return (
     <div className={styles.dashboard} dir="rtl">
-
       <div className={styles.welcome}>
         <FaUserCircle className={styles.welcomeIcon} />
-        <h2>مرحباً بك {username}</h2>
+        <h2>مرحباً بك {username || '…'}</h2>
       </div>
 
-      {/* بطاقة الاشتراك */}
+      {error && <p role="alert">{error}</p>}
+
       <section className={styles.subscriptionCard}>
         <div className={styles.subscriptionInfo}>
-          <div
-            className={styles.subscriptionDropdown}
-            ref={dropdownRef}
-          >
-            <button
-              type="button"
-              className={styles.dropdownButton}
-              onClick={() => setDropdownOpen((prev) => !prev)}
-              aria-expanded={dropdownOpen}
-            >
-              <span>اشتراكي</span>
+          {subscriptions.length > 1 ? (
+            <div className={styles.subscriptionDropdown} ref={dropdownRef}>
+              <button
+                type="button"
+                className={styles.dropdownButton}
+                onClick={() => setDropdownOpen((previous) => !previous)}
+                aria-expanded={dropdownOpen}
+              >
+                <span>اشتراكاتي ({subscriptions.length})</span>
+                <FaChevronDown className={`${styles.dropdownArrow} ${dropdownOpen ? styles.arrowOpen : ''}`} />
+              </button>
+              {dropdownOpen && (
+                <div className={styles.dropdownMenu}>
+                  {subscriptions.map((subscription) => (
+                    <button
+                      type="button"
+                      key={subscription.id}
+                      className={`${styles.dropdownItem} ${selectedSubscription?.id === subscription.id ? styles.selectedItem : ''}`}
+                      onClick={() => {
+                        setSelectedSubscription(subscription);
+                        setDropdownOpen(false);
+                      }}
+                    >
+                      {subscription.system_name || 'نظام غير محدد'}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
 
-              <FaChevronDown
-                className={`${styles.dropdownArrow} ${
-                  dropdownOpen ? styles.arrowOpen : ''
-                }`}
-              />
-            </button>
-
-            {dropdownOpen && (
-              <div className={styles.dropdownMenu}>
-                {subscriptions.map((subscription) => (
-                  <button
-                    type="button"
-                    key={subscription.id}
-                    className={`${styles.dropdownItem} ${
-                      selectedSubscription.id === subscription.id
-                        ? styles.selectedItem
-                        : ''
-                    }`}
-                    onClick={() => {
-                      setSelectedSubscription(subscription);
-                      setDropdownOpen(false);
-                    }}
-                  >
-                    {subscription.name}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <h3>{selectedSubscription.name}</h3>
-
-          <p>
-            تاريخ انتهاء الاشتراك: {selectedSubscription.endDate}
-          </p>
+          {loading ? (
+            <h3>جارٍ تحميل الاشتراك…</h3>
+          ) : selectedSubscription ? (
+            <>
+              <h3>{selectedSubscription.system_name || 'نظام غير محدد'}</h3>
+              <p>تاريخ انتهاء الاشتراك: {formatDate(selectedSubscription.end_date)}</p>
+            </>
+          ) : (
+            <>
+              <h3>لا يوجد اشتراك مرتبط بحسابك</h3>
+              <p>تواصل مع الإدارة لإضافة اشتراك إلى حسابك.</p>
+            </>
+          )}
         </div>
 
-        <span
-          className={
-            selectedSubscription.status === 'active'
-              ? styles.activeBadge
-              : styles.expiredBadge
-          }
-        >
-          {selectedSubscription.status === 'active' ? 'ساري' : 'منتهي'}
-        </span>
+        {selectedSubscription && (
+          <span className={selectedSubscription.status === 'active' ? styles.activeBadge : styles.expiredBadge}>
+            {selectedSubscription.status === 'active' ? 'ساري' : selectedSubscription.status === 'pending' ? 'بانتظار التفعيل' : 'منتهي أو ملغي'}
+          </span>
+        )}
       </section>
 
-      {/* الإحصائيات */}
       <section className={styles.stats}>
-
         <div className={styles.statCard}>
-          <div className={styles.statIcon}>
-            <FaClock />
-          </div>
-
-          <div>
-            <p>تذاكر مفتوحة</p>
-            <h3>
-              {loading ? '—' : openTickets.length}
-            </h3>
-          </div>
+          <div className={styles.statIcon}><FaClock /></div>
+          <div><p>تذاكر مفتوحة</p><h3>{loading ? '…' : openTickets}</h3></div>
         </div>
-
         <div className={styles.statCard}>
-          <div className={styles.statIcon}>
-            <FaCheckCircle />
-          </div>
-
-          <div>
-            <p>تذاكر مغلقة</p>
-            <h3>
-              {loading ? '—' : closedTickets.length}
-            </h3>
-          </div>
+          <div className={styles.statIcon}><FaCheckCircle /></div>
+          <div><p>تذاكر مغلقة أو محلولة</p><h3>{loading ? '…' : closedTickets}</h3></div>
         </div>
-
       </section>
 
-      {/* آخر التحديثات */}
       <section className={styles.updates}>
-
         <div className={styles.sectionHeader}>
           <h3>آخر التحديثات</h3>
-
-          <button onClick={() => navigate('/tickets')}>
-            عرض جميع التذاكر
-          </button>
+          <button onClick={() => navigate('/tickets')}>عرض جميع التذاكر</button>
         </div>
 
-        {loading ? (
-          <div className={styles.emptyState}>
-            جارٍ تحميل التذاكر...
-          </div>
-        ) : loadError ? (
-          <div className={styles.emptyState}>
-            {loadError}
-          </div>
-        ) : recentTickets.length > 0 ? (
+        <div className={styles.ticketList}>
+          {loading ? (
+            <p>جارٍ تحميل التذاكر…</p>
+          ) : tickets.length === 0 ? (
+            <p>ما عندك تذاكر مسجلة حتى الآن.</p>
+          ) : tickets.map((ticket) => {
+            const type = ticket.status === 'new' ? 'processing' :
+              ticket.status === 'inProgress' ? 'processing' : 'completed';
 
-          <div className={styles.ticketList}>
-            {recentTickets.map((ticket) => {
-              const isClosed = ticket.status === 'closed';
-              const isResolved = ticket.status === 'resolved';
-
-              const ticketType = isClosed
-                ? 'completed'
-                : isResolved
-                  ? 'completed'
-                  : 'processing';
-
-              const description = isClosed
-                ? 'تم إغلاق التذكرة بعد تقييم الخدمة'
-                : isResolved
-                  ? 'تمت معالجة التذكرة، بانتظار تقييمك'
-                  : 'تذكرتك قيد المتابعة من فريق الدعم الفني';
-
-              return (
-                <article
-                  key={ticket.id}
-                  className={styles.ticketCard}
-                >
-                  <div className={styles.ticketIcon}>
-                    <FaTicketAlt />
-                  </div>
-
-                  <div className={styles.ticketInfo}>
-                    <h4>{ticket.title}</h4>
-
-                    <p>
-                      رقم التذكرة: #{ticket.id}
-                    </p>
-
-                    <span>{description}</span>
-                  </div>
-
-                  <div className={styles.ticketMeta}>
-                    <span className={styles[ticketType]}>
-                      {statusLabels[ticket.status] || 'غير محددة'}
-                    </span>
-
-                    <small>
-                      {getRelativeTime(
-                        ticket.updated_at || ticket.created_at
-                      )}
-                    </small>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-        ) : (
-          <div className={styles.emptyState}>
-            <FaTicketAlt />
-            <h3>لا توجد تذاكر حتى الآن</h3>
-            <p>ستظهر هنا آخر تحديثات تذاكرك.</p>
-          </div>
-        )}
-
+            return (
+              <article key={ticket.id} className={styles.ticketCard}>
+                <div className={styles.ticketIcon}><FaTicketAlt /></div>
+                <div className={styles.ticketInfo}>
+                  <h4>{ticket.title || 'بدون عنوان'}</h4>
+                  <p>رقم التذكرة: #{ticket.id}</p>
+                  <span>{ticket.content || ''}</span>
+                </div>
+                <div className={styles.ticketMeta}>
+                  <span className={styles[type]}>{STATUS_LABELS[ticket.status] || 'غير محددة'}</span>
+                  <small>{formatDate(ticket.created_at)}</small>
+                </div>
+              </article>
+            );
+          })}
+        </div>
       </section>
     </div>
   );

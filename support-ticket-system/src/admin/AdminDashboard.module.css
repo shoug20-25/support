@@ -671,10 +671,17 @@
 .layout {
   display: flex;
   flex-direction: row;
+  align-items: stretch;
+
   width: 100%;
   min-height: 100vh;
+  min-height: 100dvh;
+
   background-color: #F1F4F8;
-  overflow-x: hidden;
+  color: #142C55;
+
+  direction: rtl;
+  overflow-x: clip;
 }
 
 .main {

@@ -19,14 +19,16 @@ import {
 import { supabase } from '../lib/supabaseClient';
 import styles from './CustomersManagement.module.css';
 import { logActivity } from '../lib/activityLogger';
-
-const EMAIL_DOMAIN = '@demo.com';
+import { SYSTEM_PRICES, SUBSCRIPTION_DURATIONS } from '../utils/subscriptionCatalog';
 
 const initialForm = {
   full_name: '',
   username: '',
   email: '',
   phone: '',
+  system_name: '',
+  duration_months: '12',
+  discount_amount: '0',
 };
 
 function CustomersManagement() {
@@ -44,6 +46,9 @@ function CustomersManagement() {
   const [errorMessage, setErrorMessage] = useState('');
 
   const [formData, setFormData] = useState(initialForm);
+  const selectedProductPrice = formData.system_name
+    ? SYSTEM_PRICES[formData.system_name]
+    : null;
 
   // جلب العملاء
   const fetchCustomers = async (isRefresh = false) => {
@@ -56,17 +61,22 @@ function CustomersManagement() {
 
       setErrorMessage('');
 
-      const { data, error } = await supabase
-        .from('profiles')
-        .select(
-          'id, username, full_name, email, phone, role, created_at'
-        )
-        .eq('role', 'customer')
-        .order('created_at', { ascending: false });
+      const [profilesResult, subscriptionsResult] = await Promise.all([
+        supabase
+          .from('profiles')
+          .select('id, username, full_name, email, phone, role, created_at')
+          .eq('role', 'customer')
+          .order('created_at', { ascending: false }),
+        supabase.from('subscriptions').select('customer_id'),
+      ]);
 
-      if (error) throw error;
+      if (profilesResult.error) throw profilesResult.error;
+      if (subscriptionsResult.error) throw subscriptionsResult.error;
 
-      setCustomers(data || []);
+      const subscribedCustomerIds = new Set(
+        (subscriptionsResult.data || []).map((subscription) => subscription.customer_id)
+      );
+      setCustomers((profilesResult.data || []).filter((profile) => subscribedCustomerIds.has(profile.id)));
 
     } catch (error) {
       console.error('Customers loading error:', error);
@@ -108,6 +118,7 @@ function CustomersManagement() {
     setFormData((prev) => ({
       ...prev,
       [name]: value,
+      ...(name === 'system_name' ? { discount_amount: '0' } : {}),
     }));
   };
 
@@ -137,24 +148,32 @@ function CustomersManagement() {
 
     const full_name = formData.full_name.trim();
     const username = formData.username.trim();
-    const emailPrefix = formData.email.trim().toLowerCase();
+    const email = formData.email.trim().toLowerCase();
     const phone = formData.phone.trim();
+    const system_name = formData.system_name;
+    const duration_months = Number(formData.duration_months);
+    const discount_amount = Number(formData.discount_amount);
+    const productPrice = SYSTEM_PRICES[system_name];
 
-    if (!full_name || !username || !emailPrefix || !phone) {
-      setErrorMessage('يرجى تعبئة جميع الحقول.');
+    if (!full_name || !username || !email || !phone || !system_name) {
+      setErrorMessage('يرجى تعبئة بيانات العميل واختيار النظام.');
       return;
     }
 
-    // التحقق من بداية البريد
-    if (!/^[a-z0-9._-]+$/.test(emailPrefix)) {
-      setErrorMessage(
-        'بداية البريد يجب أن تحتوي على أحرف إنجليزية أو أرقام أو . _ - فقط.'
-      );
+    if (!SUBSCRIPTION_DURATIONS.includes(duration_months)) {
+      setErrorMessage('مدة الاشتراك يجب أن تكون 6 أو 12 شهرًا.');
       return;
     }
 
-    // إنشاء البريد تلقائيًا
-    const email = `${emailPrefix}${EMAIL_DOMAIN}`;
+    if (!Number.isFinite(discount_amount) || discount_amount < 0 || discount_amount > productPrice) {
+      setErrorMessage('الخصم يجب أن يكون صفرًا أو أكثر، وألا يتجاوز سعر النظام.');
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setErrorMessage('أدخلي بريدًا إلكترونيًا صحيحًا.');
+      return;
+    }
 
     // التحقق من رقم الجوال
     if (!/^05\d{8}$/.test(phone)) {
@@ -176,6 +195,11 @@ function CustomersManagement() {
             email,
             phone,
             role: 'customer',
+            subscription: {
+              system_name,
+              duration_months,
+              discount_amount,
+            },
           },
         }
       );
@@ -196,7 +220,7 @@ function CustomersManagement() {
   entityType: 'customer',
   description: `تمت إضافة العميل ${full_name} إلى النظام`,
 });
-      setSuccessMessage('تمت إضافة العميل بنجاح.');
+      setSuccessMessage(`تمت إضافة العميل واشتراكه في ${system_name} بنجاح.`);
 
       setFormData(initialForm);
       setShowAddModal(false);
@@ -469,25 +493,16 @@ function CustomersManagement() {
                   </label>
 
                   <label className={styles.formField}>
-                    بداية البريد الإلكتروني
-
-                    <div className={styles.emailInput}>
-                      <input
-                        type="text"
-                        name="email"
-                        value={formData.email}
-                        onChange={handleChange}
-                        placeholder="customer"
-                        dir="ltr"
-                        required
-                      />
-
-                      <span>@demo.com</span>
-                    </div>
-
-                    <small>
-                      سيتم إضافة النطاق تلقائيًا.
-                    </small>
+                    البريد الإلكتروني
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleChange}
+                      placeholder="customer@example.com"
+                      dir="ltr"
+                      required
+                    />
                   </label>
 
                   <label className={styles.formField}>
@@ -502,6 +517,56 @@ function CustomersManagement() {
                       inputMode="numeric"
                       required
                     />
+                  </label>
+
+                  <label className={styles.formField}>
+                    النظام المشترك به
+                    <select
+                      name="system_name"
+                      value={formData.system_name}
+                      onChange={handleChange}
+                      required
+                    >
+                      <option value="">اختاري النظام</option>
+                      {Object.entries(SYSTEM_PRICES).map(([system, price]) => (
+                        <option key={system} value={system}>
+                          {system} — {Number(price).toLocaleString('en-US')} ر.س
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className={styles.formField}>
+                    مدة الاشتراك
+                    <select
+                      name="duration_months"
+                      value={formData.duration_months}
+                      onChange={handleChange}
+                      required
+                    >
+                      {SUBSCRIPTION_DURATIONS.map((months) => (
+                        <option key={months} value={months}>
+                          {months} {months === 6 ? 'أشهر' : 'شهرًا'}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+
+                  <label className={styles.formField}>
+                    الخصم (ر.س)
+                    <input
+                      type="number"
+                      name="discount_amount"
+                      min="0"
+                      max={selectedProductPrice ?? 0}
+                      step="0.01"
+                      value={formData.discount_amount}
+                      onChange={handleChange}
+                      required
+                    />
+                    <small>
+                      السعر قبل الخصم: {selectedProductPrice === null ? 'اختاري نظامًا' : `${Number(selectedProductPrice).toLocaleString('en-US')} ر.س`}
+                    </small>
                   </label>
 
                 </div>

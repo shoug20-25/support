@@ -47,13 +47,13 @@ function AdminSidebar({
         `}
         dir="rtl"
       >
-        {/* Header */}
-        <div className={styles.brand}>
-          <div className={styles.brandIcon}>
+        {/* الشعار */}
+        <div className={styles.logo}>
+          <div className={styles.logoIcon}>
             <FaHeadset />
           </div>
 
-          <div className={styles.brandText}>
+          <div className={styles.logoText}>
             <h2>الدعم الفني</h2>
             <span>لوحة الإدارة</span>
           </div>
@@ -68,27 +68,36 @@ function AdminSidebar({
           </button>
         </div>
 
-        {/* Collapse Button */}
+        {/* زر التصغير والتوسيع */}
         <button
           className={styles.collapseButton}
           onClick={toggleCollapsed}
           type="button"
-          aria-label={collapsed ? 'توسيع القائمة' : 'تصغير القائمة'}
           title={collapsed ? 'توسيع القائمة' : 'تصغير القائمة'}
         >
           {collapsed ? <FaChevronLeft /> : <FaChevronRight />}
+
           <span>
             {collapsed ? 'توسيع القائمة' : 'تصغير القائمة'}
           </span>
         </button>
 
-        {/* Navigation Title */}
-        <div className={styles.menuTitle}>
-          القائمة الرئيسية
+        {/* بيانات المدير */}
+        <div className={styles.profile}>
+          <div className={styles.avatar}>م</div>
+
+          <div className={styles.profileInfo}>
+            <h4>مدير النظام</h4>
+            <span>Administrator</span>
+          </div>
         </div>
 
-        {/* Navigation */}
+        {/* القائمة الرئيسية */}
         <nav className={styles.navigation}>
+          <div className={styles.menuTitle}>
+            القائمة الرئيسية
+          </div>
+
           {menuItems.map((item) => {
             const Icon = item.icon;
 
@@ -96,7 +105,7 @@ function AdminSidebar({
               <button
                 key={item.id}
                 className={`
-                  ${styles.navItem}
+                  ${styles.menuItem}
                   ${activePage === item.id ? styles.active : ''}
                 `}
                 onClick={() => {
@@ -108,7 +117,7 @@ function AdminSidebar({
               >
                 <Icon />
 
-                <span className={styles.navLabel}>
+                <span className={styles.menuLabel}>
                   {item.label}
                 </span>
               </button>
@@ -116,34 +125,20 @@ function AdminSidebar({
           })}
         </nav>
 
-        {/* Footer */}
-        <div className={styles.sidebarFooter}>
-          <div className={styles.adminProfile}>
-            <div className={styles.avatar}>م</div>
+        {/* تسجيل الخروج */}
+        <button
+          className={styles.logout}
+          onClick={onLogout}
+          type="button"
+          title={collapsed ? 'تسجيل الخروج' : ''}
+        >
+          <FaSignOutAlt />
 
-            <div className={styles.profileText}>
-              <strong>مدير النظام</strong>
-              <span>Administrator</span>
-            </div>
-          </div>
-
-          <button
-            className={styles.logoutButton}
-            onClick={onLogout}
-            type="button"
-            title={collapsed ? 'تسجيل الخروج' : ''}
-          >
-            <FaSignOutAlt />
-
-            <span className={styles.navLabel}>
-              تسجيل الخروج
-            </span>
-          </button>
-        </div>
+          <span>تسجيل الخروج</span>
+        </button>
       </aside>
     </>
   );
 }
 
 export default AdminSidebar;
-

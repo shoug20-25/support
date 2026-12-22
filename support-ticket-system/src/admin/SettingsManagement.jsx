@@ -9,7 +9,6 @@ const tabs = [
   { id: 'notifications', label: 'الإشعارات', icon: '🔔' },
   { id: 'security', label: 'الأمان', icon: '🛡️' },
   { id: 'integrations', label: 'التكاملات', icon: '🔗' },
-  { id: 'danger', label: 'منطقة الخطر', icon: '⚠️' },
 ];
 
 const initialNotifications = [
@@ -539,47 +538,7 @@ export default function SettingsManagement() {
     </>
   );
 
-  // منطقة الخطر
-  const renderDanger = () => (
-    <>
-      <div className={styles.sectionHeader}>
-        <h2 className={styles.dangerTitle}>منطقة الخطر</h2>
-        <p>إجراءات حساسة قد تؤثر على بيانات النظام.</p>
-      </div>
-
-      <div className={styles.dangerCard}>
-        <h3>حذف بيانات الشركة</h3>
-
-        <p>
-          حذف بيانات الشركة إجراء خطير ولا يمكن التراجع عنه.
-          لن يتم تفعيل الحذف من هذه الصفحة قبل تحديد نطاق البيانات
-          وآلية الحذف الآمنة.
-        </p>
-
-        <label className={styles.field}>
-          اكتبي اسم الشركة للتأكيد
-          <input
-            value={confirmName}
-            onChange={(e) => setConfirmName(e.target.value)}
-            placeholder="اسم الشركة"
-          />
-        </label>
-
-        <button
-          className={styles.dangerButton}
-          disabled={!confirmName.trim()}
-          onClick={() =>
-            showMessage(
-              'حذف البيانات غير متاح حاليًا.',
-              'error'
-            )
-          }
-        >
-          حذف بيانات الشركة
-        </button>
-      </div>
-    </>
-  );
+  
 
   // عرض محتوى التبويب المحدد
   const renderContent = () => {
@@ -601,9 +560,6 @@ export default function SettingsManagement() {
 
       case 'integrations':
         return renderIntegrations();
-
-      case 'danger':
-        return renderDanger();
 
       default:
         return renderProfile();
@@ -634,9 +590,7 @@ export default function SettingsManagement() {
               key={tab.id}
               className={`${styles.tabButton} ${
                 activeTab === tab.id ? styles.activeTab : ''
-              } ${
-                tab.id === 'danger' ? styles.dangerTab : ''
-              }`}
+              } `}
               onClick={() => setActiveTab(tab.id)}
             >
               <span>{tab.icon}</span>

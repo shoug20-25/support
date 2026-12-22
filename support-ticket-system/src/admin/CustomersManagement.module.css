@@ -373,7 +373,8 @@
   font-weight: 600;
 }
 
-.formField input {
+.formField input,
+.formField select {
   width: 100%;
   box-sizing: border-box;
   padding: 12px;
@@ -385,7 +386,8 @@
   background: #fff;
 }
 
-.formField input:focus {
+.formField input:focus,
+.formField select:focus {
   border-color: #244879;
   box-shadow: 0 0 0 3px rgba(36, 72, 121, 0.08);
 }

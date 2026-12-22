@@ -8,7 +8,6 @@ import {
   FaTimes,
   FaClock,
   FaExclamationCircle,
-  FaUserCog,
   FaSignOutAlt,
   FaChevronDown,
   FaCog,
@@ -27,14 +26,12 @@ function AdminHeader({
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
-
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
 
   const notificationRef = useRef(null);
   const accountRef = useRef(null);
 
-  // جلب الإشعارات
   const loadNotifications = useCallback(async () => {
     setLoading(true);
 
@@ -67,11 +64,10 @@ function AdminHeader({
       let profilesMap = {};
 
       if (actorIds.length > 0) {
-        const { data: profiles, error: profilesError } =
-          await supabase
-            .from('profiles')
-            .select('id, full_name, username')
-            .in('id', actorIds);
+        const { data: profiles, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, full_name, username')
+          .in('id', actorIds);
 
         if (profilesError) throw profilesError;
 
@@ -83,17 +79,13 @@ function AdminHeader({
         );
       }
 
-      const formattedNotifications = (data || []).map((item) => ({
+      const formatted = (data || []).map((item) => ({
         ...item,
         actorName: profilesMap[item.actor_id] || 'مستخدم',
       }));
 
-      setNotifications(formattedNotifications);
-
-      setUnreadCount(
-        formattedNotifications.filter((item) => !item.read_at).length
-      );
-
+      setNotifications(formatted);
+      setUnreadCount(formatted.filter((item) => !item.read_at).length);
     } catch (error) {
       console.error('Notifications loading error:', error);
     } finally {
@@ -101,7 +93,6 @@ function AdminHeader({
     }
   }, []);
 
-  // تحميل الإشعارات والاستقبال اللحظي
   useEffect(() => {
     loadNotifications();
 
@@ -114,15 +105,11 @@ function AdminHeader({
           schema: 'public',
           table: 'activity_logs',
         },
-        () => {
-          loadNotifications();
-        }
+        loadNotifications
       )
       .subscribe();
 
-    const interval = setInterval(() => {
-      loadNotifications();
-    }, 60000);
+    const interval = setInterval(loadNotifications, 60000);
 
     return () => {
       clearInterval(interval);
@@ -130,7 +117,6 @@ function AdminHeader({
     };
   }, [loadNotifications]);
 
-  // إغلاق القوائم عند الضغط خارجها
   useEffect(() => {
     const handleOutsideClick = (event) => {
       if (
@@ -155,21 +141,19 @@ function AdminHeader({
     };
   }, []);
 
-  // تحديد إشعار كمقروء
-  const markAsRead = async (notificationId) => {
-    setUpdatingId(notificationId);
+  const markAsRead = async (id) => {
+    setUpdatingId(id);
 
     try {
       const { error } = await supabase
         .from('activity_logs')
         .update({ read_at: new Date().toISOString() })
-        .eq('id', notificationId)
+        .eq('id', id)
         .is('read_at', null);
 
       if (error) throw error;
 
       await loadNotifications();
-
     } catch (error) {
       console.error('Mark notification as read error:', error);
     } finally {
@@ -177,7 +161,6 @@ function AdminHeader({
     }
   };
 
-  // تحديد جميع الإشعارات كمقروءة
   const markAllAsRead = async () => {
     const unreadIds = notifications
       .filter((item) => !item.read_at)
@@ -196,15 +179,13 @@ function AdminHeader({
       if (error) throw error;
 
       await loadNotifications();
-
     } catch (error) {
-      console.error('Mark all notifications as read error:', error);
+      console.error('Mark all notifications error:', error);
     } finally {
       setUpdatingId(null);
     }
   };
 
-  // التاريخ
   const formatDate = (date) => {
     if (!date) return '';
 
@@ -214,13 +195,11 @@ function AdminHeader({
     }).format(new Date(date));
   };
 
-  // فتح الإعدادات
   const handleSettingsClick = () => {
     setShowAccountMenu(false);
     onSettingsClick?.();
   };
 
-  // تسجيل الخروج
   const handleLogoutClick = () => {
     setShowAccountMenu(false);
     onLogoutClick?.();
@@ -229,7 +208,7 @@ function AdminHeader({
   return (
     <header className={styles.header} dir="rtl">
 
-      {/* الجانب الأيمن */}
+      {/* عنوان لوحة المدير وزر القائمة */}
       <div className={styles.headerRight}>
 
         <button
@@ -243,20 +222,18 @@ function AdminHeader({
 
         <div className={styles.headerTitle}>
           <h1>لوحة التحكم</h1>
-          <p>مرحباً {username}، إليك ملخص أداء النظام.</p>
+          <p>إدارة ومتابعة نظام الدعم الفني</p>
         </div>
 
       </div>
 
-      {/* الجانب الأيسر */}
+      {/* الإشعارات والحساب */}
       <div className={styles.headerLeft}>
 
-        {/* الإشعارات */}
         <div
           className={styles.notificationWrapper}
           ref={notificationRef}
         >
-
           <button
             className={`${styles.notificationButton} ${
               showNotifications ? styles.notificationActive : ''
@@ -311,7 +288,6 @@ function AdminHeader({
               )}
 
               <div className={styles.notificationList}>
-
                 {loading && notifications.length === 0 ? (
                   <div className={styles.notificationEmpty}>
                     جارٍ تحميل الإشعارات...
@@ -361,12 +337,11 @@ function AdminHeader({
                       </div>
 
                       {!notification.read_at && (
-                        <span className={styles.unreadDot}></span>
+                        <span className={styles.unreadDot} />
                       )}
                     </div>
                   ))
                 )}
-
               </div>
 
               <div className={styles.notificationFooter}>
@@ -381,14 +356,10 @@ function AdminHeader({
 
             </div>
           )}
-
         </div>
 
-        {/* قائمة مدير النظام */}
-        <div
-          className={styles.accountWrapper}
-          ref={accountRef}
-        >
+        {/* قائمة حساب المدير */}
+        <div className={styles.accountWrapper} ref={accountRef}>
 
           <button
             type="button"
@@ -425,7 +396,7 @@ function AdminHeader({
                 </div>
               </div>
 
-              <div className={styles.accountDivider}></div>
+              <div className={styles.accountDivider} />
 
               <button
                 type="button"
@@ -447,7 +418,6 @@ function AdminHeader({
 
             </div>
           )}
-
         </div>
 
       </div>

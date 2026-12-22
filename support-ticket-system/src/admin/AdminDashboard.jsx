@@ -284,14 +284,16 @@ function AdminDashboard() {
         menuOpen={menuOpen}
         setMenuOpen={setMenuOpen}
         onLogout={() => setShowLogoutModal(true)}
+        onSettings={() => handlePageChange('settings')}
       />
 
       <main className={styles.main}>
 
         <AdminHeader
-          username={username}
-          onMenuClick={() => setMenuOpen(true)}
-          onSettingsClick={() => handlePageChange('settings')}
+  username={username}
+  onMenuClick={() => setMenuOpen(true)}
+  onSettingsClick={() => handlePageChange('settings')}
+  onLogoutClick={() => setShowLogoutModal(true)}
 />
 
         <div className={styles.content}>

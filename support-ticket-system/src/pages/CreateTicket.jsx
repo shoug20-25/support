@@ -27,12 +27,6 @@ const ticketSchema = z.object({
     .min(10, 'محتوى الطلب يجب أن يكون 10 أحرف على الأقل'),
 });
 
-const systemLabels = {
-  matrix: 'نظام ماتركس',
-  atlas: 'نظام أطلس',
-  resanmah: 'نظام رزنامة',
-};
-
 const departmentLabels = {
   technical: 'الدعم الفني',
   accounts: 'الحسابات',
@@ -84,8 +78,45 @@ function CreateTicket() {
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [showNotice, setShowNotice] = useState(true);
+  const [subscribedSystems, setSubscribedSystems] = useState([]);
+  const [loadingSystems, setLoadingSystems] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
   const canSubmit = isValid && captchaVerified;
+
+  useEffect(() => {
+    let active = true;
+
+    const loadSubscribedSystems = async () => {
+      try {
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        if (!authData.user) throw new Error('يرجى تسجيل الدخول مجددًا.');
+
+        const today = new Date().toISOString().slice(0, 10);
+        const { data, error: queryError } = await supabase
+          .from('subscriptions')
+          .select('system_name')
+          .eq('customer_id', authData.user.id)
+          .eq('status', 'active')
+          .eq('payment_status', 'paid')
+          .gte('end_date', today);
+
+        if (queryError) throw queryError;
+        if (active) {
+          setSubscribedSystems([...new Set((data || []).map((item) => item.system_name).filter(Boolean))]);
+        }
+      } catch (loadError) {
+        console.error('Subscribed systems loading error:', loadError);
+        if (active) setError(loadError.message || 'تعذر تحميل أنظمتك المشتركة.');
+      } finally {
+        if (active) setLoadingSystems(false);
+      }
+    };
+
+    loadSubscribedSystems();
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     if (!successMessage) return;
@@ -133,6 +164,12 @@ function CreateTicket() {
     return;
   }
 
+  if (!subscribedSystems.includes(data.system)) {
+    setError('اختاري نظامًا لديك اشتراك نشط فيه.');
+    return;
+  }
+
+  setSubmitting(true);
   try {
     setError('');
 
@@ -158,7 +195,7 @@ function CreateTicket() {
         title: data.title.trim(),
         content: data.content.trim(),
 
-        system: systemLabels[data.system],
+        system: data.system,
         department: departmentLabels[data.department],
 
         request_type: data.requestType,
@@ -184,7 +221,7 @@ function CreateTicket() {
 
     console.log('Ticket created:', newTicket);
 
-    setSuccessMessage('تم إرسال التذكرة بنجاح');
+    setSuccessMessage('تم إرسال التذكرة وستُوزع بالتناوب على الموظفين.');
 
     resetForm();
 
@@ -199,6 +236,8 @@ function CreateTicket() {
     setError(
       error.message || 'تعذر إرسال التذكرة، يرجى المحاولة مرة أخرى'
     );
+  } finally {
+    setSubmitting(false);
   }
 };
 
@@ -221,7 +260,7 @@ function CreateTicket() {
           <FaInfoCircle className={styles.noticeIcon} />
 
           <p>
-            يتم تحديد أولوية التذكرة وإسنادها تلقائيًا من قبل النظام
+            تظهر هنا الأنظمة ذات الاشتراك النشط فقط، وتُوزع التذاكر بالتناوب على الموظفين.
           </p>
 
           <button
@@ -245,11 +284,11 @@ function CreateTicket() {
           <div className={styles.formGroup}>
             <label htmlFor="system">النظام</label>
 
-            <select id="system" {...register('system')}>
-              <option value="">اختيار النظام</option>
-              <option value="matrix">نظام ماتركس</option>
-              <option value="atlas">نظام أطلس</option>
-              <option value="resanmah">نظام رزنامة</option>
+            <select id="system" {...register('system')} disabled={loadingSystems || subscribedSystems.length === 0}>
+              <option value="">{loadingSystems ? 'جارٍ تحميل الاشتراكات…' : 'اختيار النظام المشترك به'}</option>
+              {subscribedSystems.map((system) => (
+                <option key={system} value={system}>{system}</option>
+              ))}
             </select>
 
             {errors.system && (
@@ -393,9 +432,9 @@ function CreateTicket() {
             className={`${styles.submitButton} ${
               canSubmit ? styles.submitButtonActive : ''
             }`}
-            disabled={!canSubmit}
+            disabled={!canSubmit || loadingSystems || subscribedSystems.length === 0 || submitting}
           >
-            إرسال التذكرة
+            {submitting ? 'جارٍ الإرسال…' : 'إرسال التذكرة'}
           </button>
         </div>
 
