@@ -52,6 +52,8 @@
 /* زر القائمة مثل هيدر الموظف */
 
 .menuToggle {
+  position: relative;
+  z-index: 1003;
   width: 59px;
   height: 59px;
   min-width: 59px;

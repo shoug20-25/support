@@ -1,355 +1,207 @@
 .sidebar {
   position: sticky;
   top: 0;
-
+  z-index: 1001;
+  display: flex;
+  flex: 0 0 260px;
+  flex-direction: column;
   width: 260px;
   min-width: 260px;
   max-width: 260px;
-  flex: 0 0 260px;
-
   height: 100vh;
   height: 100dvh;
-
-  padding: 25px 15px;
-  box-sizing: border-box;
-
-  background: #142c55;
-  color: #ffffff;
-
-  display: flex;
-  flex-direction: column;
-
+  min-height: 100vh;
+  padding: 22px 14px 16px;
   overflow: hidden;
-  z-index: 1001;
-
-  transition:
-    width 0.3s ease,
-    min-width 0.3s ease,
-    max-width 0.3s ease,
-    flex-basis 0.3s ease,
-    padding 0.3s ease;
+  box-sizing: border-box;
+  background: #142c55;
+  color: #fff;
+  transition: width 0.25s ease, min-width 0.25s ease, flex-basis 0.25s ease, padding 0.25s ease;
 }
 
-/* تصغير القائمة */
-
-.collapsed {
-  width: 82px;
-  min-width: 82px;
-  max-width: 82px;
-  flex-basis: 82px;
-  padding: 25px 10px;
+.sidebarClosed {
+  flex-basis: 0;
+  width: 0;
+  min-width: 0;
+  max-width: 0;
+  padding: 0;
+  overflow: visible;
 }
 
-.collapsed .brand {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-.collapsed .brandText,
-.collapsed .menuTitle,
-.collapsed .navLabel,
-.collapsed .profileText,
-.collapsed .collapseButton span {
-  display: none;
-}
-
-.collapsed .navItem,
-.collapsed .logoutButton {
-  justify-content: center;
-  padding-inline: 8px;
-}
-
-.collapsed .adminProfile {
-  justify-content: center;
-  padding-inline: 0;
-}
-
-/* الشعار */
+.sidebarClosed > * { visibility: hidden; }
 
 .brand {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: 12px;
-  padding: 0 8px 25px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  gap: 11px;
+  padding: 0 7px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.13);
 }
 
 .brandIcon {
-  width: 43px;
-  height: 43px;
-  min-width: 43px;
-  border-radius: 12px;
-  background: #ffffff;
-  color: #142c55;
   display: grid;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
   place-items: center;
-  font-size: 21px;
+  border-radius: 11px;
+  background: #fff;
+  color: #142c55;
+  font-size: 20px;
 }
 
-.brandText h2 {
-  font-size: 17px;
-  margin: 0 0 5px;
-  color: #ffffff;
-  white-space: nowrap;
-}
+.brandText { min-width: 0; }
+.brandText h2 { margin: 0 0 4px; color: #fff; font-size: 16px; white-space: nowrap; }
+.brandText span { color: #b9c8dc; font-size: 11px; white-space: nowrap; }
+.closeMenu { display: none; }
 
-.brandText span {
-  font-size: 12px;
-  color: #b9c8dc;
-  white-space: nowrap;
-}
-
-.closeMenu {
-  display: none;
-}
-
-/* زر التصغير */
-
-.collapseButton {
-  width: 100%;
-  min-height: 42px;
-  margin-top: 18px;
-  padding: 8px 12px;
-
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-
-  border: 1px solid rgba(255, 255, 255, 0.13);
-  border-radius: 9px;
-
-  background: rgba(255, 255, 255, 0.06);
-  color: #d5dfed;
-
-  font-family: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.collapseButton:hover {
-  background: #244879;
-  color: #ffffff;
-}
-
-/* القائمة */
-
-.menuTitle {
-  color: #9eb0c9;
-  font-size: 12px;
-  margin: 28px 12px 14px;
-}
-
-.navigation {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-
-  flex: 1;
-  min-height: 0;
-
-  overflow-y: auto;
-  overflow-x: hidden;
-
-  scrollbar-width: none;
-}
-
-.navigation::-webkit-scrollbar {
-  display: none;
-}
-
-.navItem {
-  width: 100%;
-  min-height: 46px;
-
-  display: flex;
-  align-items: center;
-  gap: 13px;
-
-  padding: 13px 14px;
-
-  border: 0;
-  border-radius: 9px;
-
-  background: transparent;
-  color: #d5dfed;
-
-  text-align: right;
-  font-family: inherit;
-  font-size: 14px;
-
-  cursor: pointer;
-  transition: 0.2s ease;
-}
-
-.navItem svg {
-  min-width: 18px;
-  font-size: 16px;
-}
-
-.navLabel {
-  white-space: nowrap;
-}
-
-.navItem:hover,
-.navItem.active {
-  background: #244879;
-  color: #ffffff;
-}
-
-.navItem.active {
-  border-right: 3px solid #66c5b2;
-  font-weight: 600;
-}
-
-/* أسفل القائمة */
-
-.sidebarFooter {
-  margin-top: auto;
-  padding-top: 18px;
+.adminProfileWrap {
+  position: relative;
+  flex: 0 0 auto;
+  margin-top: 12px;
 }
 
 .adminProfile {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 15px 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.avatar {
-  width: 40px;
-  height: 40px;
-  min-width: 40px;
-
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-
-  background: #dce9f5;
-  color: #142c55;
-  font-weight: bold;
-}
-
-.profileText strong {
-  display: block;
-  font-size: 13px;
-  color: #ffffff;
-}
-
-.profileText span {
-  display: block;
-  font-size: 11px;
-  color: #b9c8dc;
-  margin-top: 5px;
-}
-
-/* تسجيل الخروج */
-
-.logoutButton {
+  gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 12px;
-
-  display: flex;
-  align-items: center;
-  gap: 12px;
-
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 9px;
-
-  background: #244879;
-  color: #ffffff;
-
-  font-family: inherit;
-  font-size: 13px;
+  padding: 10px 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  text-align: right;
   cursor: pointer;
 }
 
-.logoutButton:hover {
-  background: #31598c;
+.adminProfile:hover { background: rgba(255, 255, 255, 0.07); }
+.avatar { display: grid; flex: 0 0 38px; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: #dce9f5; color: #142c55; font-weight: 700; }
+.profileText { display: block; min-width: 0; }
+.profileText strong { display: block; color: #fff; font-size: 12px; }
+.profileText > span { display: block; margin-top: 4px; color: #b9c8dc; font-size: 10px; }
+.profileMenuArrow { margin-right: auto; color: #b9c8dc; font-size: 10px; transition: transform 0.2s ease; }
+.adminProfile[aria-expanded='true'] .profileMenuArrow { transform: rotate(180deg); }
+
+.profileMenu {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 1100;
+  width: 100%;
+  min-width: 205px;
+  padding: 6px;
+  border: 1px solid #dce6ec;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(20, 44, 85, 0.2);
 }
 
-.logoutButton svg {
-  min-width: 18px;
+.profileMenu button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #244879;
+  font-family: inherit;
+  font-size: 12px;
+  text-align: right;
+  cursor: pointer;
 }
 
-/* إخفاء القائمة على الشاشات الصغيرة */
+.profileMenu button:hover { background: #f1f5fa; }
+.menuTitle { flex: 0 0 auto; margin: 17px 10px 9px; color: #aebed2; font-size: 11px; }
 
-.overlay {
-  display: none;
+.navigation {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 0 1px 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(213, 223, 237, 0.35) transparent;
 }
 
-@media (max-width: 900px) {
+.navItem {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #d5dfed;
+  font-family: inherit;
+  font-size: 13px;
+  text-align: right;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.navItem svg { flex: 0 0 18px; font-size: 16px; }
+.navLabel { white-space: nowrap; }
+.navItem:hover, .navItem.active { background: #244879; color: #fff; }
+.navItem.active { border-right: 3px solid #66c5b2; font-weight: 600; }
+
+.logoutButton {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 43px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: #244879;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.logoutButton:hover { background: #31598c; }
+.logoutButton svg { flex: 0 0 18px; }
+.overlay { display: none; }
+
+@media (max-width: 768px) {
   .sidebar,
-  .collapsed {
+  .sidebarClosed {
     position: fixed;
     top: 0;
     right: 0;
     bottom: 0;
-
-    width: min(280px, 85vw);
-    min-width: min(280px, 85vw);
-    max-width: min(280px, 85vw);
-    flex-basis: auto;
-
-    height: 100dvh;
-    padding: 25px 15px;
-
-    transform: translateX(100%);
-    transition: transform 0.3s ease;
-
     z-index: 1001;
+    display: flex;
+    flex: none;
+    width: min(290px, 86vw);
+    min-width: min(290px, 86vw);
+    max-width: min(290px, 86vw);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100dvh;
+    padding: 20px 14px 14px;
+    overflow: hidden;
+    transform: translateX(100%);
+    transition: transform 0.25s ease;
   }
 
-  .sidebarOpen {
-    transform: translateX(0);
-  }
-
-  /* إظهار القائمة كاملة عند فتحها */
-
-  .collapsed .brand {
-    justify-content: flex-start;
-    padding: 0 8px 25px;
-  }
-
-  .collapsed .brandText,
-  .collapsed .menuTitle,
-  .collapsed .navLabel,
-  .collapsed .profileText {
-    display: block;
-  }
-
-  .collapsed .collapseButton {
-    display: none;
-  }
-
-  .collapsed .navItem,
-  .collapsed .logoutButton {
-    justify-content: flex-start;
-    padding: 13px 14px;
-  }
-
-  .collapsed .adminProfile {
-    justify-content: flex-start;
-    padding: 15px 8px;
-  }
-
-  .closeMenu {
-    display: block;
-    margin-right: auto;
-    background: transparent;
-    border: 0;
-    color: #ffffff;
-    font-size: 17px;
-    cursor: pointer;
-  }
-
-  .overlay {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    background: rgba(10, 25, 45, 0.5);
-  }
+  .sidebarOpen { transform: translateX(0); }
+  .sidebarClosed { transform: translateX(100%); }
+  .sidebarOpen > *, .sidebarClosed > * { visibility: visible; }
+  .closeMenu { display: block; margin-right: auto; padding: 5px; border: 0; background: transparent; color: #fff; font-size: 17px; cursor: pointer; }
+  .overlay { position: fixed; inset: 0; z-index: 1000; display: block; border: 0; background: rgba(10, 25, 45, 0.48); }
 }

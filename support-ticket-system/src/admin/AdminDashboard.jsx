@@ -40,7 +40,7 @@ function AdminDashboard() {
   const username = localStorage.getItem('username') || 'admin';
 
   const [activePage, setActivePage] = useState('dashboard');
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(() => window.innerWidth > 768);
 
   // بيانات لوحة التحكم
   const [dashboardData, setDashboardData] = useState({
@@ -290,11 +290,10 @@ function AdminDashboard() {
       <main className={styles.main}>
 
         <AdminHeader
-  username={username}
-  onMenuClick={() => setMenuOpen(true)}
-  onSettingsClick={() => handlePageChange('settings')}
-  onLogoutClick={() => setShowLogoutModal(true)}
-/>
+          username={username}
+          menuOpen={menuOpen}
+          onMenuClick={() => setMenuOpen((open) => !open)}
+        />
 
         <div className={styles.content}>
 

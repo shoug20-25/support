@@ -8,9 +8,6 @@ import {
   FaTimes,
   FaClock,
   FaExclamationCircle,
-  FaSignOutAlt,
-  FaChevronDown,
-  FaCog,
 } from 'react-icons/fa';
 
 import { supabase } from '../lib/supabaseClient';
@@ -18,19 +15,16 @@ import styles from './AdminHeader.module.css';
 
 function AdminHeader({
   username,
+  menuOpen,
   onMenuClick,
-  onSettingsClick,
-  onLogoutClick,
 }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
-  const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [loading, setLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState(null);
 
   const notificationRef = useRef(null);
-  const accountRef = useRef(null);
 
   const loadNotifications = useCallback(async () => {
     setLoading(true);
@@ -126,12 +120,6 @@ function AdminHeader({
         setShowNotifications(false);
       }
 
-      if (
-        accountRef.current &&
-        !accountRef.current.contains(event.target)
-      ) {
-        setShowAccountMenu(false);
-      }
     };
 
     document.addEventListener('mousedown', handleOutsideClick);
@@ -195,16 +183,6 @@ function AdminHeader({
     }).format(new Date(date));
   };
 
-  const handleSettingsClick = () => {
-    setShowAccountMenu(false);
-    onSettingsClick?.();
-  };
-
-  const handleLogoutClick = () => {
-    setShowAccountMenu(false);
-    onLogoutClick?.();
-  };
-
   return (
     <header className={styles.header} dir="rtl">
 
@@ -214,10 +192,11 @@ function AdminHeader({
         <button
           className={styles.menuToggle}
           onClick={onMenuClick}
-          aria-label="فتح القائمة"
+          aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+          aria-expanded={menuOpen}
           type="button"
         >
-          <FaBars />
+          {menuOpen ? <FaTimes /> : <FaBars />}
         </button>
 
         <div className={styles.headerTitle}>
@@ -353,68 +332,6 @@ function AdminHeader({
                   تحديث الإشعارات
                 </button>
               </div>
-
-            </div>
-          )}
-        </div>
-
-        {/* قائمة حساب المدير */}
-        <div className={styles.accountWrapper} ref={accountRef}>
-
-          <button
-            type="button"
-            className={styles.accountButton}
-            onClick={() => setShowAccountMenu((prev) => !prev)}
-            aria-expanded={showAccountMenu}
-          >
-            <span className={styles.headerAvatar}>
-              {(username || 'م').charAt(0)}
-            </span>
-
-            <span className={styles.accountName}>
-              مدير النظام
-            </span>
-
-            <FaChevronDown
-              className={`${styles.accountArrow} ${
-                showAccountMenu ? styles.accountArrowOpen : ''
-              }`}
-            />
-          </button>
-
-          {showAccountMenu && (
-            <div className={styles.accountDropdown}>
-
-              <div className={styles.accountDropdownHeader}>
-                <span className={styles.accountDropdownAvatar}>
-                  {(username || 'م').charAt(0)}
-                </span>
-
-                <div>
-                  <strong>مدير النظام</strong>
-                  <span>{username}</span>
-                </div>
-              </div>
-
-              <div className={styles.accountDivider} />
-
-              <button
-                type="button"
-                className={styles.accountMenuItem}
-                onClick={handleSettingsClick}
-              >
-                <FaCog />
-                <span>إعدادات النظام</span>
-              </button>
-
-              <button
-                type="button"
-                className={`${styles.accountMenuItem} ${styles.logoutMenuItem}`}
-                onClick={handleLogoutClick}
-              >
-                <FaSignOutAlt />
-                <span>تسجيل الخروج</span>
-              </button>
 
             </div>
           )}

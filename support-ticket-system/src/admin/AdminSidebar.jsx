@@ -1,11 +1,10 @@
 import { useState } from 'react';
-
 import {
   FaHeadset,
   FaTimes,
   FaSignOutAlt,
-  FaChevronLeft,
-  FaChevronRight,
+  FaChevronDown,
+  FaCog,
 } from 'react-icons/fa';
 
 import styles from './AdminSidebar.module.css';
@@ -17,47 +16,42 @@ function AdminSidebar({
   menuOpen,
   setMenuOpen,
   onLogout,
+  onSettings,
 }) {
-  const [collapsed, setCollapsed] = useState(() => {
-    return localStorage.getItem('adminSidebarCollapsed') === 'true';
-  });
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
-  const toggleCollapsed = () => {
-    setCollapsed((prev) => {
-      const next = !prev;
-      localStorage.setItem('adminSidebarCollapsed', String(next));
-      return next;
-    });
+  const selectPage = (page) => {
+    setActivePage(page);
+    setMenuOpen(false);
+    setProfileMenuOpen(false);
   };
 
   return (
     <>
       {menuOpen && (
-        <div
+        <button
           className={styles.overlay}
           onClick={() => setMenuOpen(false)}
+          aria-label="إغلاق القائمة"
+          type="button"
         />
       )}
 
       <aside
-        className={`
-          ${styles.sidebar}
-          ${collapsed ? styles.collapsed : ''}
-          ${menuOpen ? styles.sidebarOpen : ''}
-        `}
+        className={`${styles.sidebar} ${
+          menuOpen ? styles.sidebarOpen : styles.sidebarClosed
+        }`}
         dir="rtl"
+        aria-label="القائمة الجانبية للإدارة"
       >
-        {/* الشعار */}
-        <div className={styles.logo}>
-          <div className={styles.logoIcon}>
+        <div className={styles.brand}>
+          <div className={styles.brandIcon}>
             <FaHeadset />
           </div>
-
-          <div className={styles.logoText}>
+          <div className={styles.brandText}>
             <h2>الدعم الفني</h2>
             <span>لوحة الإدارة</span>
           </div>
-
           <button
             className={styles.closeMenu}
             onClick={() => setMenuOpen(false)}
@@ -68,73 +62,69 @@ function AdminSidebar({
           </button>
         </div>
 
-        {/* زر التصغير والتوسيع */}
-        <button
-          className={styles.collapseButton}
-          onClick={toggleCollapsed}
-          type="button"
-          title={collapsed ? 'توسيع القائمة' : 'تصغير القائمة'}
-        >
-          {collapsed ? <FaChevronLeft /> : <FaChevronRight />}
+        <div className={styles.adminProfileWrap}>
+          <button
+            className={styles.adminProfile}
+            type="button"
+            onClick={() => setProfileMenuOpen((open) => !open)}
+            aria-expanded={profileMenuOpen}
+            aria-label="خيارات مدير النظام"
+          >
+            <span className={styles.avatar}>م</span>
+            <span className={styles.profileText}>
+              <strong>مدير النظام</strong>
+              <span>Administrator</span>
+            </span>
+            <FaChevronDown className={styles.profileMenuArrow} />
+          </button>
 
-          <span>
-            {collapsed ? 'توسيع القائمة' : 'تصغير القائمة'}
-          </span>
-        </button>
-
-        {/* بيانات المدير */}
-        <div className={styles.profile}>
-          <div className={styles.avatar}>م</div>
-
-          <div className={styles.profileInfo}>
-            <h4>مدير النظام</h4>
-            <span>Administrator</span>
-          </div>
+          {profileMenuOpen && (
+            <div className={styles.profileMenu}>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  setMenuOpen(false);
+                  onSettings?.();
+                }}
+              >
+                <FaCog />
+                <span>إعدادات النظام</span>
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* القائمة الرئيسية */}
-        <nav className={styles.navigation}>
-          <div className={styles.menuTitle}>
-            القائمة الرئيسية
-          </div>
+        <div className={styles.menuTitle}>القائمة الرئيسية</div>
 
+        <nav className={styles.navigation}>
           {menuItems.map((item) => {
             const Icon = item.icon;
-
             return (
               <button
                 key={item.id}
-                className={`
-                  ${styles.menuItem}
-                  ${activePage === item.id ? styles.active : ''}
-                `}
-                onClick={() => {
-                  setActivePage(item.id);
-                  setMenuOpen(false);
-                }}
+                className={`${styles.navItem} ${
+                  activePage === item.id ? styles.active : ''
+                }`}
+                onClick={() => selectPage(item.id)}
                 type="button"
-                title={collapsed ? item.label : ''}
+                title={item.label}
               >
-                <Icon />
-
-                <span className={styles.menuLabel}>
-                  {item.label}
-                </span>
+                <Icon aria-hidden="true" />
+                <span className={styles.navLabel}>{item.label}</span>
               </button>
             );
           })}
         </nav>
 
-        {/* تسجيل الخروج */}
         <button
-          className={styles.logout}
+          className={styles.logoutButton}
           onClick={onLogout}
           type="button"
-          title={collapsed ? 'تسجيل الخروج' : ''}
+          title="تسجيل الخروج"
         >
-          <FaSignOutAlt />
-
-          <span>تسجيل الخروج</span>
+          <FaSignOutAlt aria-hidden="true" />
+          <span className={styles.navLabel}>تسجيل الخروج</span>
         </button>
       </aside>
     </>
