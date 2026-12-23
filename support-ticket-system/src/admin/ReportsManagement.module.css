@@ -110,7 +110,12 @@
 
 .statCard {
   position: relative;
-  padding: 22px;
+  min-height: 126px;
+  padding: 24px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
   background: white;
   border: 1px solid #dce6ec;
   border-radius: 12px;
@@ -118,14 +123,26 @@
 }
 
 .statCard span {
-  color: #8295a2;
-  font-size: 12px;
+  max-width: calc(100% - 54px);
+  color: #60778f;
+  font-size: 13px;
+  line-height: 1.7;
+  font-weight: 600;
 }
 
 .statCard h3 {
-  margin: 12px 0 0;
+  margin: 0;
   color: #142c55;
-  font-size: 27px;
+  font-size: 30px;
+  line-height: 1.2;
+}
+
+.statCard p {
+  max-width: calc(100% - 48px);
+  margin: 0;
+  color: #8295a2;
+  font-size: 11px;
+  line-height: 1.7;
 }
 
 .statIcon {
@@ -140,6 +157,7 @@
   background: #edf3fa;
   border-radius: 10px;
   font-size: 20px;
+  color: #244879;
 }
 
 /* Reports */
@@ -181,6 +199,8 @@
 .cardHeader span {
   color: #8295a2;
   font-size: 11px;
+  line-height: 1.7;
+  text-align: left;
 }
 
 /* Charts */

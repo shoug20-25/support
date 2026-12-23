@@ -187,7 +187,7 @@ function Dashboard() {
           {loading ? (
             <p>جارٍ تحميل التذاكر…</p>
           ) : tickets.length === 0 ? (
-            <p>ما عندك تذاكر مسجلة حتى الآن.</p>
+            <p>ليس لديك تذاكر مسجلة حتى الآن</p>
           ) : tickets.map((ticket) => {
             const type = ticket.status === 'new' ? 'processing' :
               ticket.status === 'inProgress' ? 'processing' : 'completed';

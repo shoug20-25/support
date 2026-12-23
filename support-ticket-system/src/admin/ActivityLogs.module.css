@@ -163,6 +163,60 @@
   font-size: 12px;
 }
 
+.dateRange {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.dateRange label { color: #8295a2; font-size: 11px; }
+.dateRange input { display: block; width: 100%; margin-top: 5px; padding: 9px; border: 1px solid #d5dee9; border-radius: 8px; color: #244879; }
+
+.performance {
+  padding: 22px;
+  border-bottom: 1px solid #edf1f5;
+  background: #fbfcfe;
+}
+
+.performanceHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.performanceHeader h3 { margin: 0 0 6px; color: #142c55; font-size: 16px; }
+.performanceHeader p { margin: 0; color: #8295a2; font-size: 12px; }
+.performanceHeader > span { color: #244879; background: #edf3fa; padding: 7px 10px; border-radius: 8px; font-size: 11px; }
+
+.metricGrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.metricCard { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px; border: 1px solid #e5ecf3; border-radius: 10px; background: #fff; }
+.metricCard span { color: #60778f; font-size: 12px; }
+.metricCard strong { color: #142c55; font-size: 24px; }
+.metricCard small { color: #8295a2; font-size: 10px; line-height: 1.6; }
+
+.chartsGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.chartCard { min-width: 0; padding: 17px; border: 1px solid #e5ecf3; border-radius: 10px; background: #fff; }
+.chartCard h4 { margin: 0 0 16px; color: #142c55; font-size: 13px; }
+.chartRow { display: grid; gap: 8px; margin-top: 12px; }
+.chartRow > div:first-child { display: flex; justify-content: space-between; gap: 8px; color: #60778f; font-size: 11px; }
+.chartRow strong { color: #142c55; }
+.chartTrack { height: 8px; overflow: hidden; border-radius: 8px; background: #edf1f5; }
+.chartTrack span { display: block; height: 100%; border-radius: inherit; background: #3677c8; transition: width 0.25s ease; }
+.noMetrics { margin: 0; color: #8295a2; font-size: 12px; }
+.monthlyChart { display: flex; align-items: flex-end; justify-content: space-around; gap: 8px; height: 170px; padding: 8px 2px 0; border-bottom: 1px solid #edf1f5; }
+.monthColumn { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; height: 100%; min-width: 0; }
+.monthColumn strong { color: #244879; font-size: 11px; }
+.monthColumn small { color: #8295a2; font-size: 10px; white-space: nowrap; }
+.monthTrack { display: flex; align-items: flex-end; justify-content: center; width: min(28px, 70%); height: 110px; overflow: hidden; border-radius: 6px 6px 0 0; background: #edf1f5; }
+.monthTrack span { width: 100%; border-radius: 6px 6px 0 0; background: #3677c8; transition: height 0.3s ease; }
+.ratingSummary { margin: 0 0 10px; color: #e0a100; font-size: 21px; letter-spacing: 2px; }
+.ratingSummary span { margin-right: 10px; color: #60778f; font-size: 12px; letter-spacing: 0; }
+.recentTickets { margin-top: 16px; padding: 17px; border: 1px solid #e5ecf3; border-radius: 10px; background: #fff; }
+.recentTickets h4 { margin: 0 0 12px; color: #142c55; font-size: 13px; }
+.recentTickets .tableWrapper table { min-width: 650px; }
+
 .tableWrapper {
   width: 100%;
   overflow-x: auto;
@@ -286,6 +340,12 @@
   .filters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+
+  .dateRange { flex-direction: column; align-items: stretch; }
+  .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chartsGrid { grid-template-columns: 1fr; }
+  .performance { padding: 16px; }
+  .performanceHeader { align-items: flex-start; flex-direction: column; }
 
   .searchBox {
     grid-column: 1 / -1;

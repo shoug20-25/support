@@ -64,7 +64,7 @@ function AdminDashboard() {
     { id: 'customers', label: 'إدارة العملاء', icon: FaBuilding },
     { id: 'subscriptions', label: 'إدارة الاشتراكات', icon: FaCreditCard },
     { id: 'reports', label: 'التقارير والإحصائيات', icon: FaChartLine },
-    { id: 'activity', label: 'سجل النشاطات', icon: FaClipboardList },
+    { id: 'activity', label: 'سجل العمليات', icon: FaClipboardList },
   ];
 
   // جلب بيانات لوحة التحكم
@@ -581,22 +581,7 @@ function AdminDashboard() {
             'subscriptions',
             'reports',
             'settings',
-          ].includes(activePage) && (
-            <div className={styles.comingSoon}>
-              <div className={styles.comingSoonIcon}>
-                <FaCog />
-              </div>
-
-              <h2>
-                {menuItems.find(
-                  (item) => item.id === activePage
-                )?.label}
-              </h2>
-
-              <p>هذا القسم قيد التجهيز.</p>
-              <span>سيتم توفير هذه الخدمة قريبًا.</span>
-            </div>
-          )}
+          ]}
 
         </div>
       </main>

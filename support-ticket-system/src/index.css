@@ -2,6 +2,7 @@
 
 :root {
   font-family: Arial, sans-serif;
+  font-size: 17px;
   direction: rtl;
 
   /* الهوية البصرية - الكحلي وتدرجاته */
@@ -31,6 +32,14 @@ body {
   min-height: 100vh;
   background-color: var(--background-color);
   color: var(--text-color);
+  font-size: 17px;
+  line-height: 1.55;
+}
+
+/* Keep compact labels and table text readable across customer, employee, and admin screens. */
+#root :where(p, span, small, label, td, th, button, input, select, textarea, li) {
+  font-size: max(14px, 1em) !important;
+  line-height: 1.55;
 }
 
 button,

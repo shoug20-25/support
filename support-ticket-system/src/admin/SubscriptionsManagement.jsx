@@ -976,6 +976,7 @@ await fetchData();
             <div className={styles.modalFooter}>
               {!editingSelectedSubscription && (
                 ['pending', 'expired'].includes(selectedSubscription.status) ||
+                (selectedSubscription.status === 'active' && selectedSubscription.payment_status !== 'paid') ||
                 Boolean(selectedSubscription.end_date && selectedSubscription.end_date < toDateInputValue(new Date()))
               ) && (
                 <button

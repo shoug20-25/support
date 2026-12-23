@@ -257,24 +257,28 @@ const ReportsManagement = () => {
         <div className={styles.statCard}>
           <span>إجمالي التذاكر</span>
           <h3>{statistics.totalTickets}</h3>
+          <p>التذاكر المسجلة خلال الفترة المحددة</p>
           <div className={styles.statIcon}>🎫</div>
         </div>
 
         <div className={styles.statCard}>
           <span>إجمالي العملاء</span>
           <h3>{statistics.totalCustomers}</h3>
+          <p>عدد حسابات العملاء المسجلة في النظام</p>
           <div className={styles.statIcon}>👥</div>
         </div>
 
         <div className={styles.statCard}>
           <span>إجمالي الموظفين</span>
           <h3>{statistics.totalEmployees}</h3>
+          <p>عدد موظفي الدعم المسجلين حاليًا</p>
           <div className={styles.statIcon}>👨‍💻</div>
         </div>
 
         <div className={styles.statCard}>
           <span>الاشتراكات</span>
           <h3>{statistics.totalSubscriptions}</h3>
+          <p>اشتراكات أُضيفت خلال الفترة المحددة</p>
           <div className={styles.statIcon}>📋</div>
         </div>
 
