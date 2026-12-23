@@ -234,8 +234,16 @@
 @media (max-width: 480px) {
   .bellButton { width: 36px; height: 36px; font-size: 15px; }
   .panel {
-    width: min(360px, calc(100vw - 18px));
-    max-width: calc(100vw - 18px);
+    width: min(290px, calc(100vw - 20px));
+    max-width: calc(100vw - 20px);
+    max-height: 58dvh;
   }
-  .item { padding: 13px; }
+  .panelHeader { padding: 11px 12px; }
+  .list { max-height: 34dvh; }
+  .item { gap: 8px; padding: 10px; }
+  .icon { flex-basis: 30px; width: 30px; height: 30px; font-size: 13px; }
+  .content { gap: 4px; }
+  .markReadButton { padding: 4px 6px; }
+  .footer { padding: 8px; }
+  .footer button { min-height: 36px; }
 }

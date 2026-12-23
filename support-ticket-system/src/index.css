@@ -36,6 +36,23 @@ body {
   line-height: 1.55;
 }
 
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
+@media (max-width: 600px) {
+  #root {
+    overflow-x: clip;
+  }
+
+  #root :where(main, section, article) {
+    min-width: 0;
+  }
+}
+
 /* Keep compact labels and table text readable across customer, employee, and admin screens. */
 #root :where(p, span, small, label, td, th, button, input, select, textarea, li) {
   font-size: max(14px, 1em) !important;

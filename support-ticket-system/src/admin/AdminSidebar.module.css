@@ -3,15 +3,15 @@
   top: 0;
   z-index: 1001;
   display: flex;
-  flex: 0 0 260px;
+  flex: 0 0 280px;
   flex-direction: column;
-  width: 260px;
-  min-width: 260px;
-  max-width: 260px;
+  width: 280px;
+  min-width: 280px;
+  max-width: 280px;
   height: 100vh;
   height: 100dvh;
   min-height: 100vh;
-  padding: 22px 14px 16px;
+  padding: 18px 14px 12px;
   overflow: hidden;
   box-sizing: border-box;
   background: #142c55;
@@ -122,13 +122,10 @@
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
   min-height: 0;
   padding: 0 1px 6px;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(213, 223, 237, 0.35) transparent;
+  overflow: hidden;
 }
 
 .navItem {
@@ -137,8 +134,8 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
+  min-height: 40px;
+  padding: 7px 12px;
   border: 0;
   border-radius: 8px;
   background: transparent;

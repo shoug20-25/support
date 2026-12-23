@@ -92,4 +92,8 @@
   .pageContent {
     padding: 10px;
   }
+
+  .mainContent {
+    overflow-x: clip;
+  }
 }

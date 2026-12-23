@@ -282,8 +282,20 @@
   }
 
   .notificationPanel {
-    width: 290px;
-    left: -90px;
+    position: fixed;
+    top: 58px;
+    left: 10px;
+    width: min(280px, calc(100vw - 20px));
+    max-height: 55dvh;
+    box-sizing: border-box;
+  }
+
+  .notificationList {
+    max-height: 32dvh;
+  }
+
+  .notificationItem {
+    padding: 10px 12px;
   }
 
   .userInfo {
